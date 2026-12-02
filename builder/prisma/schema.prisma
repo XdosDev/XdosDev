@@ -1,0 +1,115 @@
+// Xdosdev AI App Builder — builder database.
+// Holds builder accounts, sessions, projects and the audit trail.
+// Generated customer sites NEVER connect to this database.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER // a business owner using the builder
+  ADMIN // Xdosdev staff
+}
+
+enum ProjectTemplate {
+  SHOP
+  SERVICES
+}
+
+enum ProjectStatus {
+  DRAFT
+  BUILDING
+  READY
+  PUBLISHED
+  FAILED
+}
+
+model User {
+  id          String    @id @default(uuid()) @db.Uuid
+  phone       String    @unique // E.164, e.g. +2348031234567
+  name        String?
+  role        Role      @default(OWNER)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  lastLoginAt DateTime?
+
+  sessions  Session[]
+  projects  Project[]
+  auditLogs AuditLog[]
+
+  @@index([role])
+  @@index([createdAt])
+}
+
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  // SHA-256 of the random cookie token; the raw token is never stored.
+  tokenHash  String   @unique
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  ip         String?
+  userAgent  String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model OtpChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  phone      String
+  // HMAC-SHA256(AUTH_SECRET, challengeId:code); the raw code is never stored.
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  ip         String?
+
+  @@index([phone, createdAt])
+  @@index([ip, createdAt])
+  @@index([expiresAt])
+}
+
+model Project {
+  id          String          @id @default(uuid()) @db.Uuid
+  ownerId     String          @db.Uuid
+  owner       User            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  name        String
+  // Becomes the live address: <slug>.<APP_SITES_DOMAIN>
+  slug        String          @unique
+  template    ProjectTemplate
+  status      ProjectStatus   @default(DRAFT)
+  description String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([ownerId, createdAt])
+  @@index([ownerId, name])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String // e.g. "project.create", "auth.sign_in"
+  entityType String
+  entityId   String?
+  ip         String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action])
+  @@index([createdAt])
+}

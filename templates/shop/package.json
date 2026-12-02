@@ -1,0 +1,36 @@
+{
+  "name": "xdosdev-template-shop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Xdosdev shop template: Vite + React + Tailwind front end, Hono API on Cloudflare Workers, D1 database.",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run cf-typegen && tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "npm run cf-typegen && tsc -b",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "cf-typegen": "wrangler types worker/worker-configuration.d.ts",
+    "postinstall": "npm run cf-typegen"
+  },
+  "dependencies": {
+    "clsx": "2.1.1",
+    "hono": "4.13.23",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3",
+    "zod": "4.3.5"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.70.2",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "^22.20.7",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.1",
+    "wrangler": "4.170.0"
+  }
+}

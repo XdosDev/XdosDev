@@ -191,3 +191,11 @@ Ready to bring your digital vision to life?
   <strong>🚀 Building tomorrow's technology today</strong><br>
   © 2024 XdosDev. All systems operational.
 </div>
+
+## Xdosdev AI App Builder
+
+This repository also holds the Xdosdev AI app builder (in development):
+
+- [`builder/`](builder/README.md) — the builder web app (Next.js, Prisma, PostgreSQL)
+- [`templates/shop/`](templates/shop/README.md) — the shop site template (Vite + React, Hono on Cloudflare Workers, D1)
+- [`CLAUDE.md`](CLAUDE.md) — engineering rules for the project

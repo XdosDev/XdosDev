@@ -1,0 +1,63 @@
+import "server-only";
+import { z } from "zod";
+
+/**
+ * Server environment. Every secret comes from the environment — never from the repo.
+ * Optional integrations are allowed to be missing so the builder still starts;
+ * the admin Integrations page reports which ones are configured.
+ */
+const optional = z
+  .string()
+  .trim()
+  .transform((v) => (v === "" ? undefined : v))
+  .optional();
+
+const schema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  /** Where this server runs. Defaults to the safest value. Only "local" may print sign-in codes to the log. */
+  APP_ENV: z.enum(["local", "staging", "production"]).default("production"),
+  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  AUTH_SECRET: z.string().min(32, "AUTH_SECRET must be at least 32 characters"),
+  SMS_PROVIDER: z.enum(["console"]).default("console"),
+  ADMIN_PHONES: optional,
+  APP_SITES_DOMAIN: z.string().min(3).default("xdosdev.com"),
+
+  ANTHROPIC_API_KEY: optional,
+  ANTHROPIC_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
+  E2B_API_KEY: optional,
+  CLOUDFLARE_ACCOUNT_ID: optional,
+  CLOUDFLARE_API_TOKEN: optional,
+  PAYSTACK_SECRET_KEY: optional,
+  PAYSTACK_PUBLIC_KEY: optional,
+});
+
+export type Env = z.infer<typeof schema>;
+
+let cached: Env | null = null;
+
+export function env(): Env {
+  if (cached) return cached;
+  const parsed = schema.safeParse(process.env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new Error(`Invalid server environment — ${issues}`);
+  }
+  if (parsed.data.SMS_PROVIDER === "console" && parsed.data.APP_ENV !== "local") {
+    throw new Error(
+      "SMS_PROVIDER=console prints sign-in codes to the server log and is only allowed when APP_ENV=local.",
+    );
+  }
+  cached = parsed.data;
+  return cached;
+}
+
+/** Phones (E.164) that are given the ADMIN role when they sign in. */
+export function adminPhones(): Set<string> {
+  const raw = env().ADMIN_PHONES ?? "";
+  return new Set(
+    raw
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean),
+  );
+}

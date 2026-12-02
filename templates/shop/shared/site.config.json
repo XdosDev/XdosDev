@@ -1,0 +1,12 @@
+{
+  "businessName": "Xdosdev Shop Template",
+  "tagline": "Order online or chat with us on WhatsApp.",
+  "city": "Lagos",
+  "whatsappNumber": null,
+  "currency": "NGN",
+  "colors": {
+    "primary": "#15803d",
+    "primaryForeground": "#ffffff"
+  },
+  "logoUrl": null
+}
