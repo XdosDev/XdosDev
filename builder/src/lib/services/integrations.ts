@@ -41,7 +41,7 @@ const DEFINITIONS: Def[] = [
     key: "claude",
     label: "Claude API",
     purpose: "The AI agent that edits each site",
-    envVars: ["ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"],
+    envVars: ["ANTHROPIC_API_KEY (or XDOS_ANTHROPIC_API_KEY)", "ANTHROPIC_MODEL"],
     configured: () => Boolean(env().ANTHROPIC_API_KEY),
     check: async (signal) => {
       const client = new Anthropic({ apiKey: env().ANTHROPIC_API_KEY, maxRetries: 0 });

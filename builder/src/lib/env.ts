@@ -23,6 +23,11 @@ const schema = z.object({
   APP_SITES_DOMAIN: z.string().min(3).default("xdosdev.com"),
 
   ANTHROPIC_API_KEY: optional,
+  /**
+   * Same key under another name. Claude Code cloud sessions don't pass ANTHROPIC_API_KEY on to
+   * the commands they run, so a builder started from one reads this name instead.
+   */
+  XDOS_ANTHROPIC_API_KEY: optional,
   ANTHROPIC_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
   E2B_API_KEY: optional,
   /** E2B template built from templates/shop by `npm run e2b:build-template`. */
@@ -49,7 +54,7 @@ export function env(): Env {
       "SMS_PROVIDER=console prints sign-in codes to the server log and is only allowed when APP_ENV=local.",
     );
   }
-  cached = parsed.data;
+  cached = { ...parsed.data, ANTHROPIC_API_KEY: parsed.data.ANTHROPIC_API_KEY ?? parsed.data.XDOS_ANTHROPIC_API_KEY };
   return cached;
 }
 
