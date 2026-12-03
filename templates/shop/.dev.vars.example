@@ -1,0 +1,3 @@
+# Copy to .dev.vars to try payments locally with a Paystack TEST key. Never commit .dev.vars.
+# On published sites Xdosdev sets this as a Worker secret from the owner's saved key.
+PAYSTACK_SECRET_KEY=""

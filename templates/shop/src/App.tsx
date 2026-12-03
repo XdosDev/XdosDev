@@ -1,28 +1,35 @@
-import { siteConfig } from "@shared/site-config";
 import { SiteHeader } from "@/components/SiteHeader";
-import { Catalogue } from "@/components/Catalogue";
+import { SiteFooter } from "@/components/SiteFooter";
+import { CartProvider } from "@/lib/cart";
+import { usePathname } from "@/lib/router";
+import { HomePage } from "@/pages/HomePage";
+import { CartPage } from "@/pages/CartPage";
+import { CheckoutPage } from "@/pages/CheckoutPage";
+import { OrderPage } from "@/pages/OrderPage";
+import { PrivacyPage } from "@/pages/PrivacyPage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
+
+function Page({ path }: { path: string }) {
+  if (path === "/") return <HomePage />;
+  if (path === "/cart") return <CartPage />;
+  if (path === "/checkout") return <CheckoutPage />;
+  if (path === "/privacy") return <PrivacyPage />;
+  const order = /^\/order\/([^/]+)$/.exec(path);
+  if (order) return <OrderPage reference={decodeURIComponent(order[1]!)} />;
+  return <NotFoundPage />;
+}
 
 export default function App() {
+  const path = usePathname();
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-        <section className="mb-8">
-          <h1 className="text-3xl font-semibold tracking-tight">{siteConfig.businessName}</h1>
-          <p className="mt-2 text-muted-foreground">{siteConfig.tagline}</p>
-        </section>
-        <section aria-labelledby="catalogue-heading">
-          <h2 id="catalogue-heading" className="mb-4 text-xl font-semibold">
-            Our products
-          </h2>
-          <Catalogue />
-        </section>
-      </main>
-      <footer className="border-t">
-        <div className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted-foreground">
-          {siteConfig.businessName} · {siteConfig.city}
-        </div>
-      </footer>
-    </div>
+    <CartProvider>
+      <div className="flex min-h-screen flex-col">
+        <SiteHeader />
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+          <Page path={path} />
+        </main>
+        <SiteFooter />
+      </div>
+    </CartProvider>
   );
 }

@@ -21,6 +21,10 @@ export const siteConfigSchema = z.object({
     primaryForeground: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   }),
   logoUrl: z.string().url().nullable(),
+  /** Shown on the privacy notice and order pages. Optional so older configs keep working. */
+  contactEmail: z.string().email().nullable().default(null),
+  /** Flat delivery fee added to every order, in kobo (0 = free delivery / pickup). */
+  deliveryFeeKobo: z.number().int().min(0).max(10_000_000).default(0),
 });
 
 export type SiteConfig = z.infer<typeof siteConfigSchema>;

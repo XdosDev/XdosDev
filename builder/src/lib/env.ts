@@ -28,6 +28,8 @@ const schema = z.object({
    * the commands they run, so a builder started from one reads this name instead.
    */
   XDOS_ANTHROPIC_API_KEY: optional,
+  /** The same name as it was saved in some cloud environments (variable names are case-sensitive). */
+  Xdos_ANTHROPIC_API_KEY: optional,
   ANTHROPIC_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
   E2B_API_KEY: optional,
   /** E2B template built from templates/shop by `npm run e2b:build-template`. */
@@ -36,6 +38,16 @@ const schema = z.object({
   CLOUDFLARE_API_TOKEN: optional,
   PAYSTACK_SECRET_KEY: optional,
   PAYSTACK_PUBLIC_KEY: optional,
+  /**
+   * 32-byte key (64 hex characters, `openssl rand -hex 32`) that encrypts customers' Paystack
+   * secret keys at rest. Without it, owners can't save payment keys.
+   */
+  SECRETS_ENCRYPTION_KEY: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? undefined : v))
+    .pipe(z.string().regex(/^[0-9a-fA-F]{64}$/, "SECRETS_ENCRYPTION_KEY must be 64 hex characters").optional())
+    .optional(),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -54,7 +66,11 @@ export function env(): Env {
       "SMS_PROVIDER=console prints sign-in codes to the server log and is only allowed when APP_ENV=local.",
     );
   }
-  cached = { ...parsed.data, ANTHROPIC_API_KEY: parsed.data.ANTHROPIC_API_KEY ?? parsed.data.XDOS_ANTHROPIC_API_KEY };
+  cached = {
+    ...parsed.data,
+    ANTHROPIC_API_KEY:
+      parsed.data.ANTHROPIC_API_KEY ?? parsed.data.XDOS_ANTHROPIC_API_KEY ?? parsed.data.Xdos_ANTHROPIC_API_KEY,
+  };
   return cached;
 }
 

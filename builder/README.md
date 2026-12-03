@@ -62,6 +62,20 @@ DATABASE_URL=postgresql://…/xdos_builder_test npx prisma migrate deploy
 TEST_DATABASE_URL=postgresql://…/xdos_builder_test npm test
 ```
 
+## Payments (Day 3)
+
+- Shop owners connect their own Paystack account on the project's **Payments** tab
+  (`GET/PUT/DELETE /api/projects/:id/payments`). The key is checked with a read-only Paystack call,
+  then the secret key is encrypted with AES-256-GCM (`SECRETS_ENCRYPTION_KEY`, bound to the project id)
+  and stored in `ProjectPaymentSettings`. No API returns it; audit entries record only mode + last 4.
+- Only the project's owner can set or remove keys; admins can see whether they're connected.
+- Test keys only for now (`ALLOW_LIVE_PAYSTACK_KEYS` in `src/lib/validation/payments.ts`).
+- The shop template's cart, checkout, webhook and order page are described in `../templates/shop/README.md`.
+  Generated sites read the key from the Worker secret `PAYSTACK_SECRET_KEY`, which the publish step
+  (not built yet) will set; the preview sandbox never receives it.
+- After changing `../templates/shop`, rebuild the E2B template (`npm run e2b:build-template`) so new
+  previews start from it.
+
 ## Roles
 
 - **OWNER** — business owner; sees and changes only their own projects.

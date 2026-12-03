@@ -14,7 +14,7 @@ export function sandboxConfigured(): boolean {
 
 function templateFor(template: "SHOP" | "SERVICES"): string {
   if (template === "SHOP") return env().E2B_TEMPLATE_SHOP;
-  throw new ApiError("SERVICE_UNAVAILABLE", "The services template arrives on Day 3. Building is available for online shops today.");
+  throw new ApiError("SERVICE_UNAVAILABLE", "The services template isn't available yet. Building is available for online shops today.");
 }
 
 const previewUrl = (host: string) => `https://${host}`;

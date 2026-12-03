@@ -8,5 +8,7 @@
     "primary": "#15803d",
     "primaryForeground": "#ffffff"
   },
-  "logoUrl": null
+  "logoUrl": null,
+  "contactEmail": null,
+  "deliveryFeeKobo": 150000
 }

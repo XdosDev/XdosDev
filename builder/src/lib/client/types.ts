@@ -85,3 +85,12 @@ export type CreditsDTO = {
   todayUsedPercent: number;
   entries: { id: string; delta: number; reason: CreditReason; createdAt: string; runId: string | null }[];
 };
+
+export type PaymentSettingsDTO = {
+  configured: boolean;
+  /** False when Xdosdev's encryption key isn't set, so keys can't be saved yet. */
+  canSave: boolean;
+  /** Only the project's owner may change keys. */
+  canEdit: boolean;
+  settings: { mode: "TEST" | "LIVE"; publicKey: string; secretKeyLast4: string; updatedAt: string; updatedBy: { phone: string } | null } | null;
+};

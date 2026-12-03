@@ -42,6 +42,11 @@ enum CreditReason {
   PROMPT_REFUND
 }
 
+enum PaymentMode {
+  TEST
+  LIVE
+}
+
 enum ProjectStatus {
   DRAFT
   BUILDING
@@ -65,6 +70,7 @@ model User {
   agentRuns     AgentRun[]
   aiCalls       AiCall[]
   creditEntries CreditEntry[]
+  paymentSettingsUpdated ProjectPaymentSettings[]
 
   @@index([role])
   @@index([createdAt])
@@ -126,6 +132,7 @@ model Project {
   runs     AgentRun[]
   messages AgentMessage[]
   aiCalls  AiCall[]
+  paymentSettings ProjectPaymentSettings?
 
   @@index([ownerId, createdAt])
   @@index([ownerId, name])
@@ -251,4 +258,23 @@ model CreditEntry {
   @@index([userId, createdAt])
   @@index([runId])
   @@index([userId, reason])
+}
+
+/// The shop owner's own Paystack keys for their published site. The secret key is encrypted
+/// (AES-256-GCM, SECRETS_ENCRYPTION_KEY, bound to the project id) and is never returned by any
+/// API, logged, written into generated code or sent to the AI. Only the publish step decrypts it.
+model ProjectPaymentSettings {
+  id                  String      @id @default(uuid()) @db.Uuid
+  projectId           String      @unique @db.Uuid
+  project             Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  mode                PaymentMode
+  publicKey           String
+  secretKeyCiphertext String
+  secretKeyLast4      String
+  updatedById         String?     @db.Uuid
+  updatedBy           User?       @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  @@index([updatedById])
 }
