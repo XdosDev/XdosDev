@@ -13,6 +13,11 @@ import type { ChatDTO, ChatItemDTO, ChatMeta } from "@/lib/client/types";
 import { startRunSchema } from "@/lib/validation/agent";
 import { cn } from "@/lib/utils";
 
+const PROMPT_EXAMPLE = {
+  SHOP: "Add my 5 best-selling products",
+  SERVICES: "Add our services and opening hours",
+} as const;
+
 const POLL_MS = 1500;
 
 const EXAMPLES = [
@@ -29,10 +34,12 @@ const RUN_ENDED: Record<string, string> = {
 
 export function ChatPanel({
   projectId,
+  template,
   onRunFinished,
   onWorkingChange,
 }: {
   projectId: string;
+  template: keyof typeof PROMPT_EXAMPLE;
   onRunFinished: () => void;
   onWorkingChange: (working: boolean) => void;
 }) {
@@ -204,7 +211,7 @@ export function ChatPanel({
         )}
         {chat.aiReady && !chat.templateSupported && (
           <Alert>
-            <AlertDescription>Building services sites arrives soon. Online shops can be built today.</AlertDescription>
+            <AlertDescription>Building this kind of site isn&apos;t available yet.</AlertDescription>
           </Alert>
         )}
         {sendError && (
@@ -222,7 +229,7 @@ export function ChatPanel({
         )}
         <Textarea
           aria-label="Message to the AI builder"
-          placeholder={running ? "Wait for the AI to finish…" : "Describe what you want, e.g. “Add my 5 best-selling products”"}
+          placeholder={running ? "Wait for the AI to finish…" : `Describe what you want, e.g. “${PROMPT_EXAMPLE[template]}”`}
           value={prompt}
           rows={3}
           maxLength={4000}

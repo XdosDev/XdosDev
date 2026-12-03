@@ -1,0 +1,25 @@
+{
+  "businessName": "Xdosdev Services Template",
+  "businessType": "clinic",
+  "tagline": "Book an appointment or send us an enquiry. We'll get back to you quickly.",
+  "about": "Tell visitors who you are, who you serve and what makes you different.",
+  "city": "Lagos",
+  "address": null,
+  "phoneNumber": null,
+  "whatsappNumber": null,
+  "contactEmail": null,
+  "openingHours": [
+    { "days": "Monday – Friday", "hours": "8:00am – 5:00pm" },
+    { "days": "Saturday", "hours": "9:00am – 1:00pm" }
+  ],
+  "enquiry": {
+    "heading": "Book an appointment",
+    "buttonLabel": "Book now",
+    "askPreferredDate": true
+  },
+  "colors": {
+    "primary": "#0f766e",
+    "primaryForeground": "#ffffff"
+  },
+  "logoUrl": null
+}

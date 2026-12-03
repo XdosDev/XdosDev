@@ -36,7 +36,6 @@ export function aiConfigured(): boolean {
  */
 export async function createRun(user: SessionUser, project: { id: string; name: string; slug: string; template: "SHOP" | "SERVICES"; description: string | null }, prompt: string, req: Request) {
   if (!aiConfigured()) throw new ApiError("SERVICE_UNAVAILABLE", "The AI builder isn't switched on yet. Xdosdev is setting it up.");
-  if (project.template !== "SHOP") throw new ApiError("SERVICE_UNAVAILABLE", "Building services sites isn't available yet. Online shops can be built today.");
 
   await failStaleRuns(project.id);
   if ((await spentTodayMicros(user.id)) >= AGENT_LIMITS.dailySpendCapMicros) {

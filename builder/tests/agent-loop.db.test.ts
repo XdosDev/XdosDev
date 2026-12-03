@@ -105,6 +105,17 @@ describe.skipIf(!TEST_DB)("agent loop (database)", () => {
     await expect(createRun(user, project, "Again", req())).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
+  it("createRun accepts a services project and tells the agent its type", async () => {
+    const services = await prisma.project.create({
+      data: { ownerId: user.id, name: "Grace Clinic", slug: `t-${randomUUID().slice(0, 12)}`, template: "SERVICES", description: null },
+      select: { id: true, name: true, slug: true, template: true, description: true },
+    });
+    const run = await createRun(user, services, "Add our opening hours", req());
+    expect(run.status).toBe("RUNNING");
+    const msg = await prisma.agentMessage.findFirstOrThrow({ where: { projectId: services.id } });
+    expect(JSON.stringify(msg.content)).toContain("services business");
+  });
+
   it("runs tools, saves changed files and finishes", async () => {
     const run = await createRun(user, project, "Change the title", req());
     const ws = new MemoryWorkspace({ "src/App.tsx": "<h1>Old</h1>" });

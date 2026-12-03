@@ -34,6 +34,8 @@ const schema = z.object({
   E2B_API_KEY: optional,
   /** E2B template built from templates/shop by `npm run e2b:build-template`. */
   E2B_TEMPLATE_SHOP: z.string().min(1).default("xdosdev-shop"),
+  /** E2B template built from templates/services by `npm run e2b:build-template -- services`. */
+  E2B_TEMPLATE_SERVICES: z.string().min(1).default("xdosdev-services"),
   CLOUDFLARE_ACCOUNT_ID: optional,
   CLOUDFLARE_API_TOKEN: optional,
   PAYSTACK_SECRET_KEY: optional,

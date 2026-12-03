@@ -33,6 +33,7 @@ export function ProjectWorkspace() {
         <div className={cn("min-h-0", mobileTab !== "chat" && "hidden lg:block")}>
           <ChatPanel
             projectId={project.id}
+            template={project.template}
             onRunFinished={() => setPreviewVersion((v) => v + 1)}
             onWorkingChange={setAiWorking}
           />

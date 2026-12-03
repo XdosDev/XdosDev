@@ -1,0 +1,21 @@
+{
+  // Xdosdev services template. At publish time the builder sets "name" to the project's
+  // address and binds a D1 database created for that project only.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "xdosdev-template-services",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "xdosdev-template-services",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

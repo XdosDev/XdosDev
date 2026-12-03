@@ -47,7 +47,9 @@ export class E2BWorkspace implements ProjectWorkspace {
 
   async runBuild(): Promise<{ exitCode: number; output: string }> {
     try {
-      const r = await this.sandbox.commands.run("npm run build", { cwd: SANDBOX.appDir, timeoutMs: SANDBOX.buildTimeoutMs });
+      // Apply new migrations to the preview's local D1 first, so products or tables the agent
+      // added in migrations/ show up in the running preview (and bad SQL fails the build).
+      const r = await this.sandbox.commands.run(SANDBOX.buildCommand, { cwd: SANDBOX.appDir, timeoutMs: SANDBOX.buildTimeoutMs });
       return { exitCode: r.exitCode, output: `${r.stdout}\n${r.stderr}` };
     } catch (e) {
       // Non-zero exit is reported as CommandExitError — that's a failed build, not a sandbox failure.

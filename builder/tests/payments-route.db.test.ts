@@ -144,4 +144,13 @@ describe.skipIf(!TEST_DB)("payments API (database)", () => {
     });
     expect((await route.PUT(r, ctx())).status).toBe(403);
   });
+
+  it("refuses payment keys for a services project", async () => {
+    currentUser = owner;
+    await prisma.project.update({ where: { id: projectId }, data: { template: "SERVICES" } });
+    const res = await route.PUT(req("PUT", { publicKey: PK, secretKey: SK }), ctx());
+    expect(res.status).toBe(400);
+    expect(await prisma.projectPaymentSettings.count({ where: { projectId } })).toBe(0);
+    expect(paystackCalls).toHaveLength(0);
+  });
 });
