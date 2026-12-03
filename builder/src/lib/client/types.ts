@@ -37,3 +37,51 @@ export type IntegrationDTO = {
   checkedAt: string;
   latencyMs: number | null;
 };
+
+export type AgentRunStatus = "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "LIMIT_REACHED";
+
+export type AgentRunDTO = {
+  id: string;
+  status: AgentRunStatus;
+  prompt: string;
+  steps: number;
+  creditsCharged: number;
+  costMicros: number;
+  stopReason: string | null;
+  error: string | null;
+  cancelRequested: boolean;
+  startedAt: string;
+  finishedAt: string | null;
+};
+
+export type ChatItemDTO =
+  | { id: string; kind: "user" | "assistant"; text: string; at: string }
+  | { id: string; kind: "activity"; label: string; detail: string | null; status: "working" | "done" | "problem"; at: string };
+
+export type ChatDTO = {
+  items: ChatItemDTO[];
+  activeRun: AgentRunDTO | null;
+  lastRun: AgentRunDTO | null;
+  credits: number;
+  creditsPerPrompt: number;
+  aiReady: boolean;
+  templateSupported: boolean;
+};
+
+export type ChatMeta = { hasMore: boolean; oldestSeq: number | null };
+
+export type SandboxDTO = {
+  configured: boolean;
+  status: "NONE" | "STARTING" | "RUNNING" | "ERROR";
+  previewUrl: string | null;
+  error: string | null;
+};
+
+export type CreditReason = "SIGNUP_GRANT" | "PROMPT" | "PROMPT_REFUND";
+
+export type CreditsDTO = {
+  balance: number;
+  perPrompt: number;
+  todayUsedPercent: number;
+  entries: { id: string; delta: number; reason: CreditReason; createdAt: string; runId: string | null }[];
+};

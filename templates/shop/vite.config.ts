@@ -12,6 +12,11 @@ export default defineConfig({
       "@shared": path.resolve(import.meta.dirname, "shared"),
     },
   },
-  // The builder's live preview runs this dev server inside an E2B sandbox and frames it.
-  server: { host: true, allowedHosts: true },
+  // The builder's live preview runs this dev server inside an E2B sandbox and frames it over
+  // HTTPS; hot reload must then connect back through port 443, not the dev server's own port.
+  server: {
+    host: true,
+    allowedHosts: true,
+    hmr: process.env.XDOS_SANDBOX === "1" ? { clientPort: 443, protocol: "wss" } : undefined,
+  },
 });

@@ -26,7 +26,8 @@ Sign in at `/sign-in` with any Nigerian mobile number. With `SMS_PROVIDER=consol
 |---|---|
 | `npm run dev` | Dev server |
 | `npm run build` / `npm start` | Production build / server |
-| `npm test` | Unit tests (Vitest) |
+| `npm test` | Unit tests (Vitest). Set `TEST_DATABASE_URL` to a throwaway database to also run the agent-loop tests |
+| `npm run e2b:build-template` | Builds the E2B sandbox template from `../templates/shop` (needs `E2B_API_KEY`; uses E2B build minutes) |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
 | `npm run db:migrate` | Create + apply a migration in development |
 | `npm run db:deploy` | Apply migrations in production |
@@ -39,6 +40,27 @@ Sign in at `/sign-in` with any Nigerian mobile number. With `SMS_PROVIDER=consol
 - `src/lib/validation/` — Zod schemas shared by forms and API routes
 - `src/lib/services/` — data access (tenant-scoped queries)
 - `prisma/schema.prisma` — database schema
+
+## AI builder (Day 2)
+
+- An owner's message (`POST /api/projects/:id/runs`) charges credits and creates an `AgentRun`;
+  the agent loop (`src/lib/agent/run-agent.ts`) then runs after the response with `after()`.
+- The loop calls Claude (`ANTHROPIC_MODEL`, default `claude-sonnet-5-5`) with server-side
+  fallback enabled, and file/build tools (`src/lib/agent/tools.ts`) that act only inside the
+  project's E2B sandbox (`src/lib/sandbox/`). Paths are confined to the project's editable folders.
+- Before every model call it checks: cancel, max steps, per-prompt cost, the account's daily cap
+  and credits. Limits, prices and credit sizes live in `src/config/ai.ts`.
+- Every file the agent changes is saved in `ProjectFile`, so a new sandbox can be rebuilt from
+  the template plus those files. The conversation is stored append-only in `AgentMessage`.
+- The workspace page polls `GET /api/projects/:id/chat` every 1.5 s while the AI works.
+
+Agent-loop tests against a local database:
+
+```bash
+createdb xdos_builder_test   # or CREATE DATABASE as the postgres user
+DATABASE_URL=postgresql://…/xdos_builder_test npx prisma migrate deploy
+TEST_DATABASE_URL=postgresql://…/xdos_builder_test npm test
+```
 
 ## Roles
 

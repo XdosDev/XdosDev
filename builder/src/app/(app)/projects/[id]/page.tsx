@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ProjectDetail } from "@/components/projects/project-detail";
+import { ProjectWorkspace } from "@/components/workspace/project-workspace";
 
-export const metadata: Metadata = { title: "Project" };
+export const metadata: Metadata = { title: "Build" };
 
-export default function ProjectPage() {
-  return <ProjectDetail />;
+export default function ProjectBuildPage() {
+  return <ProjectWorkspace />;
 }

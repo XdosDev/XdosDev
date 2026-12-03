@@ -1,68 +1,30 @@
 "use client";
 
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
 import { FieldError } from "@/components/ui/field-error";
-import { EmptyState } from "@/components/app/empty-state";
 import { useApp } from "@/components/app/app-context";
-import { useApiQuery } from "@/lib/client/use-api-query";
 import { apiFetch, ApiClientError, errorMessage } from "@/lib/client/api";
 import type { ProjectDTO } from "@/lib/client/types";
 import { updateProjectSchema } from "@/lib/validation/project";
-import { StatusBadge, TEMPLATE_LABEL } from "./status-badge";
+import { useProject } from "./project-shell";
 
-export function ProjectDetail() {
-  const { id } = useParams<{ id: string }>();
-  const { sitesDomain } = useApp();
-  const { data: project, loading, error, reload } = useApiQuery<ProjectDTO>(`/api/projects/${encodeURIComponent(id)}`);
-
-  if (loading && !project) {
-    return (
-      <div className="max-w-3xl space-y-4" aria-busy="true" aria-label="Loading project">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-32 w-full" />
-      </div>
-    );
-  }
-
-  if (!project) {
-    return (
-      <Card className="max-w-3xl">
-        <EmptyState
-          title={error ? "Couldn't load this project" : "Project not found"}
-          description={error ?? "It may have been deleted, or it belongs to another account."}
-          action={
-            <div className="flex gap-2">
-              {error && (
-                <Button variant="outline" onClick={reload}>
-                  Retry
-                </Button>
-              )}
-              <Button asChild>
-                <Link href="/projects">Back to my projects</Link>
-              </Button>
-            </div>
-          }
-        />
-      </Card>
-    );
-  }
-
-  return <ProjectEditor key={project.id} initial={project} sitesDomain={sitesDomain} />;
+/** Settings tab: edit the business details the AI uses, or delete the project. */
+export function ProjectSettings() {
+  const { project, setProject } = useProject();
+  return <ProjectEditor key={project.id} initial={project} onSaved={setProject} />;
 }
 
 /** Form state starts from the loaded project; after a save the server's copy becomes the new baseline. */
-function ProjectEditor({ initial, sitesDomain }: { initial: ProjectDTO; sitesDomain: string }) {
+function ProjectEditor({ initial, onSaved }: { initial: ProjectDTO; onSaved: (p: ProjectDTO) => void }) {
+  const { sitesDomain } = useApp();
   const router = useRouter();
   const [project, setProject] = useState(initial);
   const [name, setName] = useState(project.name);
@@ -94,6 +56,7 @@ function ProjectEditor({ initial, sitesDomain }: { initial: ProjectDTO; sitesDom
     try {
       const { data } = await apiFetch<ProjectDTO>(`/api/projects/${project.id}`, { method: "PATCH", json: parsed.data });
       setProject(data);
+      onSaved(data);
       setName(data.name);
       setDescription(data.description ?? "");
       setSaved(true);
@@ -119,21 +82,6 @@ function ProjectEditor({ initial, sitesDomain }: { initial: ProjectDTO; sitesDom
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div>
-        <Button variant="ghost" size="sm" asChild className="mb-2 -ml-2">
-          <Link href="/projects">
-            <ArrowLeft /> My projects
-          </Link>
-        </Button>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{project.name}</h1>
-          <StatusBadge status={project.status} />
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {TEMPLATE_LABEL[project.template]} · {project.slug}.{sitesDomain}
-        </p>
-      </div>
-
       <Card>
         <CardHeader>
           <CardTitle>Details</CardTitle>

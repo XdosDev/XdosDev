@@ -1,0 +1,139 @@
+import "server-only";
+import { Sandbox, NotFoundError, SandboxNotFoundError } from "e2b";
+import { prisma } from "@/lib/db";
+import { env } from "@/lib/env";
+import { ApiError } from "@/lib/api";
+import { SANDBOX } from "@/config/ai";
+import { E2BWorkspace } from "./e2b-workspace";
+
+export type SandboxHandle = { sandbox: Sandbox; workspace: E2BWorkspace; previewUrl: string };
+
+export function sandboxConfigured(): boolean {
+  return Boolean(env().E2B_API_KEY);
+}
+
+function templateFor(template: "SHOP" | "SERVICES"): string {
+  if (template === "SHOP") return env().E2B_TEMPLATE_SHOP;
+  throw new ApiError("SERVICE_UNAVAILABLE", "The services template arrives on Day 3. Building is available for online shops today.");
+}
+
+const previewUrl = (host: string) => `https://${host}`;
+
+async function connectExisting(sandboxId: string): Promise<Sandbox | null> {
+  try {
+    const sandbox = await Sandbox.connect(sandboxId, { apiKey: env().E2B_API_KEY, timeoutMs: SANDBOX.timeoutMs });
+    if (!(await sandbox.isRunning())) return null;
+    return sandbox;
+  } catch (e) {
+    if (e instanceof SandboxNotFoundError || e instanceof NotFoundError) return null;
+    throw e;
+  }
+}
+
+/** Starts the preview dev server in the background, logging to SANDBOX.devLogPath. */
+async function startDevServer(sandbox: Sandbox) {
+  await sandbox.commands.run(
+    `npm run dev -- --host 0.0.0.0 --port ${SANDBOX.previewPort} --strictPort > ${SANDBOX.devLogPath} 2>&1`,
+    { background: true, cwd: SANDBOX.appDir, envs: { XDOS_SANDBOX: "1" } },
+  );
+}
+
+/** Copies every file the agent ever changed (from the builder DB) over the fresh template. */
+async function restoreProjectFiles(projectId: string, sandbox: Sandbox) {
+  const files = await prisma.projectFile.findMany({ where: { projectId }, select: { path: true, content: true, deleted: true } });
+  const writes = files.filter((f) => !f.deleted && f.content !== null).map((f) => ({ path: `${SANDBOX.appDir}/${f.path}`, data: f.content! }));
+  if (writes.length) await sandbox.files.write(writes);
+  for (const f of files.filter((f) => f.deleted)) {
+    try {
+      await sandbox.files.remove(`${SANDBOX.appDir}/${f.path}`);
+    } catch (e) {
+      if (!(e instanceof NotFoundError)) throw e;
+    }
+  }
+}
+
+/**
+ * Returns a running sandbox for the project, reconnecting to the existing one or
+ * creating a new one from the template + saved files. Only one start runs at a time
+ * per project (guarded by sandboxStatus).
+ */
+export async function ensureSandbox(projectId: string): Promise<SandboxHandle> {
+  if (!sandboxConfigured()) throw new ApiError("SERVICE_UNAVAILABLE", "Live preview isn't set up yet (E2B key missing).");
+  const project = await prisma.project.findUniqueOrThrow({
+    where: { id: projectId },
+    select: { id: true, template: true, sandboxId: true, sandboxStatus: true },
+  });
+
+  if (project.sandboxId && project.sandboxStatus === "RUNNING") {
+    const existing = await connectExisting(project.sandboxId);
+    if (existing) {
+      await existing.setTimeout(SANDBOX.timeoutMs);
+      const host = existing.getHost(SANDBOX.previewPort);
+      return { sandbox: existing, workspace: new E2BWorkspace(existing), previewUrl: previewUrl(host) };
+    }
+  }
+
+  const template = templateFor(project.template);
+  // Claim the start so two requests don't create two sandboxes.
+  // A STARTING claim older than twice the start timeout is from a crashed process and may be taken over.
+  const staleBefore = new Date(Date.now() - 2 * SANDBOX.startTimeoutMs);
+  const claimed = await prisma.project.updateMany({
+    where: {
+      id: projectId,
+      OR: [{ sandboxStatus: { not: "STARTING" } }, { sandboxStartedAt: { lt: staleBefore } }, { sandboxStartedAt: null }],
+    },
+    data: { sandboxStatus: "STARTING", sandboxError: null, sandboxStartedAt: new Date() },
+  });
+  if (claimed.count === 0) throw new ApiError("CONFLICT", "The preview is already starting. Please wait a moment.");
+
+  let sandbox: Sandbox | null = null;
+  try {
+    sandbox = await Sandbox.create(template, {
+      apiKey: env().E2B_API_KEY,
+      timeoutMs: SANDBOX.timeoutMs,
+      metadata: { projectId },
+      requestTimeoutMs: SANDBOX.startTimeoutMs,
+    });
+    await restoreProjectFiles(projectId, sandbox);
+    await startDevServer(sandbox);
+    const host = sandbox.getHost(SANDBOX.previewPort);
+    await prisma.project.update({
+      where: { id: projectId },
+      data: { sandboxId: sandbox.sandboxId, sandboxStatus: "RUNNING", sandboxStartedAt: new Date(), previewHost: host },
+    });
+    if (project.sandboxId && project.sandboxId !== sandbox.sandboxId) {
+      await Sandbox.kill(project.sandboxId, { apiKey: env().E2B_API_KEY }).catch(() => false);
+    }
+    return { sandbox, workspace: new E2BWorkspace(sandbox), previewUrl: previewUrl(host) };
+  } catch (e) {
+    console.error("[sandbox] start failed", e);
+    if (sandbox) await sandbox.kill().catch(() => false);
+    await prisma.project.update({
+      where: { id: projectId },
+      data: { sandboxStatus: "ERROR", sandboxError: "The preview could not start. Please try again.", sandboxId: null, previewHost: null },
+    });
+    if (e instanceof ApiError) throw e;
+    throw new ApiError("SERVICE_UNAVAILABLE", "The preview could not start. Please try again in a minute.");
+  }
+}
+
+/** Current preview state without starting anything. Marks a dead sandbox as stopped. */
+export async function sandboxState(projectId: string) {
+  const p = await prisma.project.findUniqueOrThrow({
+    where: { id: projectId },
+    select: { sandboxId: true, sandboxStatus: true, sandboxError: true, previewHost: true, sandboxStartedAt: true },
+  });
+  if (p.sandboxStatus === "RUNNING" && p.sandboxId && sandboxConfigured()) {
+    const alive = await connectExisting(p.sandboxId);
+    if (!alive) {
+      await prisma.project.update({ where: { id: projectId }, data: { sandboxStatus: "NONE", sandboxId: null, previewHost: null } });
+      return { status: "NONE" as const, previewUrl: null, error: null, startedAt: null };
+    }
+  }
+  return {
+    status: p.sandboxStatus,
+    previewUrl: p.sandboxStatus === "RUNNING" && p.previewHost ? previewUrl(p.previewHost) : null,
+    error: p.sandboxError,
+    startedAt: p.sandboxStartedAt,
+  };
+}

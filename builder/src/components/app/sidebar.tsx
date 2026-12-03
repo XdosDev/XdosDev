@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { FolderKanban, LogOut, Menu, Plug, ScrollText, X } from "lucide-react";
+import { Coins, FolderKanban, LogOut, Menu, Plug, ScrollText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { apiFetch, errorMessage } from "@/lib/client/api";
 import { NAV } from "./nav";
 import { useApp } from "./app-context";
 
-const ICONS = { projects: FolderKanban, plug: Plug, log: ScrollText };
+const ICONS = { projects: FolderKanban, credits: Coins, plug: Plug, log: ScrollText };
 
 export function Sidebar() {
   const { user } = useApp();

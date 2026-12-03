@@ -1,6 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { Sandbox } from "e2b";
+import { Sandbox, Template } from "e2b";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 
@@ -53,11 +53,16 @@ const DEFINITIONS: Def[] = [
     key: "e2b",
     label: "E2B sandboxes",
     purpose: "One sandbox per project: build and live preview",
-    envVars: ["E2B_API_KEY"],
+    envVars: ["E2B_API_KEY", "E2B_TEMPLATE_SHOP"],
     configured: () => Boolean(env().E2B_API_KEY),
     check: async () => {
-      const page = await Sandbox.list({ apiKey: env().E2B_API_KEY, requestTimeoutMs: TIMEOUT_MS }).nextItems();
-      return `Key works. ${page.length} sandbox(es) currently running.`;
+      const opts = { apiKey: env().E2B_API_KEY, requestTimeoutMs: TIMEOUT_MS };
+      const page = await Sandbox.list(opts).nextItems();
+      const name = env().E2B_TEMPLATE_SHOP;
+      if (!(await Template.exists(name, opts))) {
+        throw new Error(`Key works, but the shop template "${name}" isn't built yet. Run npm run e2b:build-template.`);
+      }
+      return `Key works. Shop template "${name}" is ready. ${page.length} sandbox(es) running.`;
     },
   },
   {

@@ -5,6 +5,7 @@ import { OTP_MAX_ATTEMPTS, verifyOtpHash } from "@/lib/otp";
 import { adminPhones } from "@/lib/env";
 import { audit } from "@/lib/audit";
 import { createSession } from "@/lib/session";
+import { ensureSignupGrant } from "@/lib/services/credits";
 
 /** POST /api/auth/otp/verify — public; exchanges a valid code for a session cookie. */
 export const POST = handler(async (req: Request) => {
@@ -51,6 +52,9 @@ export const POST = handler(async (req: Request) => {
     });
     if (!existing) {
       await audit({ actorId: u.id, action: "user.create", entityType: "User", entityId: u.id }, req, tx);
+    }
+    if (await ensureSignupGrant(u.id, tx)) {
+      await audit({ actorId: u.id, action: "credits.signup_grant", entityType: "User", entityId: u.id }, req, tx);
     }
     await audit({ actorId: u.id, action: "auth.sign_in", entityType: "User", entityId: u.id }, req, tx);
     return u;

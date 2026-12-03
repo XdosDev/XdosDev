@@ -25,6 +25,8 @@ const schema = z.object({
   ANTHROPIC_API_KEY: optional,
   ANTHROPIC_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
   E2B_API_KEY: optional,
+  /** E2B template built from templates/shop by `npm run e2b:build-template`. */
+  E2B_TEMPLATE_SHOP: z.string().min(1).default("xdosdev-shop"),
   CLOUDFLARE_ACCOUNT_ID: optional,
   CLOUDFLARE_API_TOKEN: optional,
   PAYSTACK_SECRET_KEY: optional,

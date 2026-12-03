@@ -12,7 +12,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:generate": "prisma generate",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "e2b:build-template": "tsx --env-file-if-exists=.env scripts/build-e2b-template.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
