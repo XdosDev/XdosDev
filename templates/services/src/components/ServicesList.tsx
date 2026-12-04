@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useServices } from "@/lib/use-services";
+import { siteConfig } from "@shared/site-config";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/lib/router";
-import { siteConfig } from "@shared/site-config";
+import { useServices } from "@/lib/use-services";
 import { ServiceCard } from "./ServiceCard";
 
 const PAGE_SIZE = 12;
@@ -15,7 +15,7 @@ export function ServicesList() {
   if (loading && !services) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading services">
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length: 3 }).map((_, i) => (
           <Skeleton key={i} className="h-40" />
         ))}
       </div>
@@ -37,10 +37,10 @@ export function ServicesList() {
   if (!services || services.length === 0) {
     return (
       <div className="rounded-lg border p-10 text-center">
-        <p className="font-medium">Our list of services is coming soon</p>
-        <p className="mt-1 text-sm text-muted-foreground">Send us a message and we'll tell you how we can help.</p>
+        <p className="font-medium">Our services will be listed here soon</p>
+        <p className="mt-1 text-sm text-muted-foreground">You can still send us an enquiry and we'll get back to you.</p>
         <Link href="/book" className="mt-4 inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground">
-          {siteConfig.enquiryLabel}
+          {siteConfig.enquiry.buttonLabel}
         </Link>
       </div>
     );

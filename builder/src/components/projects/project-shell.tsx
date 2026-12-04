@@ -73,7 +73,8 @@ function LoadedShell({ initial, children }: { initial: ProjectDTO; children: Rea
     { href: base, label: "Build" },
     { href: `${base}/history`, label: "History" },
     { href: `${base}/photos`, label: "Photos" },
-    { href: `${base}/payments`, label: "Payments" },
+    // Online payment is part of the shop template only.
+    ...(project.template === "SHOP" ? [{ href: `${base}/payments`, label: "Payments" }] : []),
     { href: `${base}/settings`, label: "Settings" },
   ];
 

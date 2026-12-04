@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Xdosdev services template: Vite + React + Tailwind front end, Hono API on Cloudflare Workers, D1 database, R2 photos.",
+  "description": "Xdosdev services template: Vite + React + Tailwind front end, Hono API on Cloudflare Workers, D1 database.",
   "scripts": {
     "dev": "vite",
     "build": "npm run cf-typegen && tsc -b && vite build",

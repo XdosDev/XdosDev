@@ -19,6 +19,7 @@ type Ctx = { params: Promise<{ id: string }> };
 async function ownedProject(user: SessionUser, id: string) {
   const project = await getAccessibleProject(user, id);
   if (project.ownerId !== user.id) throw new ApiError("FORBIDDEN", "Only the business owner can change payment keys.");
+  if (project.template !== "SHOP") throw new ApiError("VALIDATION_ERROR", "Online payment is available for online shops only.");
   return project;
 }
 

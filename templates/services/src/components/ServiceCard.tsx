@@ -1,36 +1,28 @@
 import type { Service } from "@shared/api-types";
-import { formatKobo } from "@/lib/utils";
+import { siteConfig } from "@shared/site-config";
 import { Link } from "@/lib/router";
-
-function duration(min: number): string {
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
-}
+import { formatDuration, formatKobo } from "@/lib/utils";
 
 export function ServiceCard({ service }: { service: Service }) {
+  const facts = [
+    service.durationMinutes ? formatDuration(service.durationMinutes) : null,
+    service.priceFromKobo !== null ? `From ${formatKobo(service.priceFromKobo)}` : null,
+  ].filter(Boolean);
   return (
-    <article className="flex flex-col overflow-hidden rounded-lg border">
+    <article className="flex flex-col rounded-lg border p-4">
       {service.imageUrl && (
-        <div className="aspect-[4/3] bg-muted">
-          <img src={service.imageUrl} alt={service.name} loading="lazy" className="h-full w-full object-cover" />
-        </div>
+        <img src={service.imageUrl} alt={service.name} loading="lazy" className="-mx-4 -mt-4 mb-3 aspect-[4/3] w-[calc(100%+2rem)] max-w-none rounded-t-lg object-cover" />
       )}
-      <div className="flex flex-1 flex-col gap-1 p-4">
-        <h3 className="font-medium leading-snug">{service.name}</h3>
-        {service.description && <p className="text-sm text-muted-foreground">{service.description}</p>}
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3 text-sm">
-          <span className="font-semibold">{service.priceFromKobo === null ? "Ask for a price" : `From ${formatKobo(service.priceFromKobo)}`}</span>
-          {service.durationMinutes !== null && <span className="text-muted-foreground">{duration(service.durationMinutes)}</span>}
-        </div>
-        <Link
-          href={`/book?service=${encodeURIComponent(service.id)}`}
-          className="mt-3 inline-flex h-10 items-center justify-center rounded-lg border text-sm font-medium hover:bg-muted"
-        >
-          Choose this
-        </Link>
-      </div>
+      <h3 className="font-semibold">{service.name}</h3>
+      {facts.length > 0 && <p className="mt-1 text-sm text-muted-foreground">{facts.join(" · ")}</p>}
+      {service.description && <p className="mt-2 flex-1 text-sm leading-relaxed">{service.description}</p>}
+      <Link
+        href={`/book?service=${encodeURIComponent(service.slug)}`}
+        className="mt-4 inline-flex h-10 items-center justify-center rounded-lg border px-4 text-sm font-medium hover:bg-muted"
+        aria-label={`${siteConfig.enquiry.buttonLabel}: ${service.name}`}
+      >
+        {siteConfig.enquiry.buttonLabel}
+      </Link>
     </article>
   );
 }

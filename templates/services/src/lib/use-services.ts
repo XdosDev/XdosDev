@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { PageMeta, Service } from "@shared/api-types";
-import { apiGet } from "./api";
+import { apiGet } from "@/lib/api";
 
-/** Loads one page of active services. */
+/** Loads one page of services with loading, error and retry state. */
 export function useServices(page: number, pageSize: number) {
   const [services, setServices] = useState<Service[] | null>(null);
   const [meta, setMeta] = useState<PageMeta | null>(null);
@@ -28,5 +28,6 @@ export function useServices(page: number, pageSize: number) {
     return () => ctrl.abort();
   }, [page, pageSize, attempt]);
 
-  return { services, meta, error, loading, retry: () => setAttempt((a) => a + 1) };
+  const retry = useCallback(() => setAttempt((a) => a + 1), []);
+  return { services, meta, error, loading, retry };
 }

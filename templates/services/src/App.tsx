@@ -19,8 +19,7 @@ export default function App() {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-        {/* key: a fresh page (and form state) on every navigation */}
-        <Page key={path} path={path} />
+        <Page path={path} />
       </main>
       <SiteFooter />
     </div>

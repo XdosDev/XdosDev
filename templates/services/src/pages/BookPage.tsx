@@ -1,213 +1,80 @@
-import { useState, type FormEvent } from "react";
-import type { EnquiryResult } from "@shared/api-types";
-import { enquirySchema } from "@shared/enquiry";
+import { useMemo, useState } from "react";
+import type { EnquiryReceipt } from "@shared/api-types";
+import type { Enquiry } from "@shared/enquiry";
 import { siteConfig } from "@shared/site-config";
-import { ApiError, apiPost } from "@/lib/api";
-import { useServices } from "@/lib/use-services";
-import { Link } from "@/lib/router";
-import { whatsappLink } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EnquiryForm } from "@/components/EnquiryForm";
+import { enquiryWhatsappText } from "@/lib/enquiry-whatsapp";
+import { Link } from "@/lib/router";
+import { useServices } from "@/lib/use-services";
+import { whatsappLink } from "@/lib/utils";
 
-type Field = "name" | "phone" | "email" | "serviceId" | "preferredDate" | "message" | "acceptedPrivacy";
-
-const inputClass =
-  "w-full rounded-lg border bg-background px-3 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-brand aria-[invalid=true]:border-red-600";
-
-const localToday = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+/** All services for the form's dropdown (the API's largest page). */
+const SERVICES_IN_FORM = 60;
 
 export function BookPage() {
-  // Services shown in the dropdown (the first 60 is plenty for a small business).
-  const { services, loading: servicesLoading, error: servicesError } = useServices(1, 60);
-  const [form, setForm] = useState(() => ({
-    name: "",
-    phone: "",
-    email: "",
-    serviceId: new URLSearchParams(window.location.search).get("service") ?? "",
-    preferredDate: "",
-    message: "",
-    website: "",
-  }));
-  const [accepted, setAccepted] = useState(false);
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState<EnquiryResult | null>(null);
+  const { services, error, loading, retry } = useServices(1, SERVICES_IN_FORM);
+  const [sent, setSent] = useState<{ receipt: EnquiryReceipt; enquiry: Enquiry } | null>(null);
+  const requestedSlug = useMemo(() => new URLSearchParams(window.location.search).get("service"), []);
 
-  function update(field: keyof typeof form, value: string) {
-    setForm((f) => ({ ...f, [field]: value }));
-    setErrors((e) => ({ ...e, [field]: undefined }));
-  }
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setSubmitError(null);
-    const parsed = enquirySchema.safeParse({ ...form, serviceId: form.serviceId || undefined, acceptedPrivacy: accepted || undefined });
-    if (!parsed.success) {
-      const next: typeof errors = {};
-      for (const i of parsed.error.issues) next[i.path[0] as Field] ??= i.message;
-      setErrors(next);
-      return;
-    }
-    setErrors({});
-    setSubmitting(true);
-    try {
-      const { data } = await apiPost<EnquiryResult>("/api/enquiries", parsed.data);
-      setDone(data);
-      window.scrollTo(0, 0);
-    } catch (err) {
-      const details = err instanceof ApiError ? (err.details as { fieldErrors?: Record<string, string[]> } | undefined) : undefined;
-      if (details?.fieldErrors) {
-        const next: typeof errors = {};
-        for (const [k, v] of Object.entries(details.fieldErrors)) next[k as Field] = v[0];
-        setErrors(next);
-      }
-      setSubmitError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  if (done) {
-    const chosen = services?.find((s) => s.id === form.serviceId);
+  if (sent) {
     return (
-      <div className="mx-auto max-w-lg space-y-4 rounded-lg border p-6 text-center" role="status">
-        <h1 className="text-xl font-semibold">Thank you, we've received your message</h1>
-        <p className="text-sm text-muted-foreground">
-          {siteConfig.businessName} will contact you on {form.phone} soon{chosen ? ` about ${chosen.name}` : ""}.
+      <section className="mx-auto max-w-xl rounded-lg border p-6 text-center sm:p-8" aria-live="polite">
+        <h1 className="text-2xl font-semibold tracking-tight">Thank you, we've got your request</h1>
+        <p className="mt-2 text-muted-foreground">
+          Your reference is <strong className="text-foreground">{sent.receipt.reference}</strong>. {siteConfig.businessName} will contact you on the phone
+          number you gave.
         </p>
-        <p className="text-sm">
-          Your reference: <strong>{done.reference}</strong>
-        </p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {siteConfig.whatsappNumber && (
-            <a
-              href={whatsappLink(siteConfig.whatsappNumber, `Hello ${siteConfig.businessName}, I just sent a request (${done.reference}).`)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-10 items-center rounded-lg border px-4 text-sm font-medium"
-            >
-              Follow up on WhatsApp
-            </a>
-          )}
-          <Link href="/" className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground">
+        {siteConfig.whatsappNumber && (
+          <a
+            href={whatsappLink(siteConfig.whatsappNumber, enquiryWhatsappText(sent.receipt, sent.enquiry))}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 inline-flex h-11 items-center rounded-lg bg-brand px-5 font-medium text-brand-foreground"
+          >
+            Also send it on WhatsApp
+          </a>
+        )}
+        <div className="mt-4">
+          <Link href="/" className="text-sm underline underline-offset-4">
             Back to the home page
           </Link>
         </div>
-      </div>
+      </section>
     );
   }
 
-  const fieldProps = (name: Exclude<Field, "acceptedPrivacy">) => ({
-    id: `bk-${name}`,
-    value: form[name],
-    "aria-invalid": Boolean(errors[name]),
-    "aria-describedby": errors[name] ? `bk-${name}-error` : undefined,
-    disabled: submitting,
-    className: inputClass,
-  });
-  const errorFor = (name: Field) =>
-    errors[name] ? (
-      <p id={`bk-${name}-error`} className="text-sm text-red-700">
-        {errors[name]}
-      </p>
-    ) : null;
+  let body;
+  if (loading && !services) {
+    body = (
+      <div className="space-y-4" aria-busy="true" aria-label="Loading form">
+        <Skeleton className="h-11" />
+        <Skeleton className="h-11" />
+        <Skeleton className="h-28" />
+      </div>
+    );
+  } else if (error && !services) {
+    body = (
+      <div role="alert" className="rounded-lg border p-6 text-center">
+        <p className="font-medium">We couldn't load the form.</p>
+        <p className="mt-1 text-sm text-muted-foreground">{error}</p>
+        <Button variant="outline" className="mt-4" onClick={retry}>
+          Try again
+        </Button>
+      </div>
+    );
+  } else {
+    const list = services ?? [];
+    const initial = list.find((s) => s.slug === requestedSlug)?.id ?? null;
+    body = <EnquiryForm services={list} initialServiceId={initial} onSent={(receipt, enquiry) => setSent({ receipt, enquiry })} />;
+  }
 
   return (
-    <form onSubmit={submit} noValidate className="mx-auto max-w-lg space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">{siteConfig.enquiryLabel}</h1>
-      <p className="text-sm text-muted-foreground">Fill this in and we'll get back to you by phone or WhatsApp.</p>
-      {submitError && (
-        <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-          {submitError}
-        </p>
-      )}
-
-      <div className="space-y-1">
-        <label htmlFor="bk-name" className="text-sm font-medium">Your name</label>
-        <input {...fieldProps("name")} autoComplete="name" maxLength={80} onChange={(e) => update("name", e.target.value)} />
-        {errorFor("name")}
-      </div>
-      <div className="space-y-1">
-        <label htmlFor="bk-phone" className="text-sm font-medium">Phone number</label>
-        <input {...fieldProps("phone")} autoComplete="tel" inputMode="tel" placeholder="0803 123 4567" onChange={(e) => update("phone", e.target.value)} />
-        {errorFor("phone")}
-      </div>
-      <div className="space-y-1">
-        <label htmlFor="bk-email" className="text-sm font-medium">Email (optional)</label>
-        <input {...fieldProps("email")} type="email" autoComplete="email" inputMode="email" maxLength={120} onChange={(e) => update("email", e.target.value)} />
-        {errorFor("email")}
-      </div>
-      <div className="space-y-1">
-        <label htmlFor="bk-serviceId" className="text-sm font-medium">Service (optional)</label>
-        {servicesLoading && !services ? (
-          <Skeleton className="h-11" />
-        ) : (
-          <select {...fieldProps("serviceId")} onChange={(e) => update("serviceId", e.target.value)}>
-            <option value="">{servicesError ? "Couldn't load services — describe it below" : "Not sure / something else"}</option>
-            {services?.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        )}
-        {errorFor("serviceId")}
-      </div>
-      <div className="space-y-1">
-        <label htmlFor="bk-preferredDate" className="text-sm font-medium">Preferred date (optional)</label>
-        <input {...fieldProps("preferredDate")} type="date" min={localToday()} onChange={(e) => update("preferredDate", e.target.value)} />
-        {errorFor("preferredDate")}
-      </div>
-      <div className="space-y-1">
-        <label htmlFor="bk-message" className="text-sm font-medium">How can we help?</label>
-        <textarea
-          id="bk-message"
-          rows={4}
-          value={form.message}
-          maxLength={1000}
-          onChange={(e) => update("message", e.target.value)}
-          aria-invalid={Boolean(errors.message)}
-          aria-describedby={errors.message ? "bk-message-error" : undefined}
-          disabled={submitting}
-          className={inputClass}
-        />
-        {errorFor("message")}
-      </div>
-      {/* Honeypot: hidden from people and screen readers; bots fill it in. */}
-      <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
-        <label htmlFor="bk-website">Website</label>
-        <input id="bk-website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => update("website", e.target.value)} />
-      </div>
-      <div className="space-y-1">
-        <label className="flex items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            className="mt-1 h-5 w-5"
-            checked={accepted}
-            onChange={(e) => {
-              setAccepted(e.target.checked);
-              setErrors((x) => ({ ...x, acceptedPrivacy: undefined }));
-            }}
-            disabled={submitting}
-            aria-invalid={Boolean(errors.acceptedPrivacy)}
-          />
-          <span>
-            I've read the{" "}
-            <Link href="/privacy" className="underline" target="_blank">
-              privacy notice
-            </Link>{" "}
-            and agree that my details are used to answer this request.
-          </span>
-        </label>
-        {errorFor("acceptedPrivacy")}
-      </div>
-      <Button type="submit" className="h-11 w-full" disabled={submitting}>
-        {submitting ? "Sending…" : "Send"}
-      </Button>
-    </form>
+    <section className="mx-auto max-w-xl">
+      <h1 className="text-2xl font-semibold tracking-tight">{siteConfig.enquiry.heading}</h1>
+      <p className="mt-1 mb-6 text-muted-foreground">Fill in the form and we'll get back to you.</p>
+      {body}
+    </section>
   );
 }

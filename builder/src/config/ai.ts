@@ -52,6 +52,9 @@ export const SANDBOX = {
   /** File written by the dev server, read by the agent's get_preview_log tool. */
   devLogPath: "/tmp/xdos-dev.log",
   buildTimeoutMs: 180_000,
+  /** The agent's run_build: migrate the preview's local D1, then type-check and build. */
+  buildCommand: "npm run db:migrate:local && npm run build",
+  migrateCommand: "npm run db:migrate:local",
   startTimeoutMs: 120_000,
 } as const;
 

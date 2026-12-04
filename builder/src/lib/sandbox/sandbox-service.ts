@@ -13,7 +13,8 @@ export function sandboxConfigured(): boolean {
   return Boolean(env().E2B_API_KEY);
 }
 
-function templateFor(template: "SHOP" | "SERVICES"): string {
+/** The E2B template each project type's sandbox starts from. */
+export function templateFor(template: "SHOP" | "SERVICES"): string {
   return template === "SHOP" ? env().E2B_TEMPLATE_SHOP : env().E2B_TEMPLATE_SERVICES;
 }
 
@@ -23,6 +24,12 @@ async function connectExisting(sandboxId: string): Promise<Sandbox | null> {
   try {
     const sandbox = await Sandbox.connect(sandboxId, { apiKey: env().E2B_API_KEY, timeoutMs: SANDBOX.timeoutMs });
     if (!(await sandbox.isRunning())) return null;
+    // Sandboxes from before previews were public answer the iframe with 403: replace them.
+    const info = await sandbox.getInfo();
+    if (info.network?.allowPublicTraffic !== true) {
+      await sandbox.kill().catch(() => false);
+      return null;
+    }
     return sandbox;
   } catch (e) {
     if (e instanceof SandboxNotFoundError || e instanceof NotFoundError) return null;
@@ -38,7 +45,10 @@ async function startDevServer(sandbox: Sandbox) {
   );
 }
 
-/** Copies every file the agent ever changed (from the builder DB) over the fresh template. */
+/**
+ * Copies every file the agent ever changed (from the builder DB) over the fresh template,
+ * then applies the project's own migrations to the sandbox's local D1.
+ */
 async function restoreProjectFiles(projectId: string, sandbox: Sandbox) {
   const files = await prisma.projectFile.findMany({ where: { projectId }, select: { path: true, content: true, deleted: true } });
   const writes = files.filter((f) => !f.deleted && f.content !== null).map((f) => ({ path: `${SANDBOX.appDir}/${f.path}`, data: f.content! }));
@@ -49,6 +59,12 @@ async function restoreProjectFiles(projectId: string, sandbox: Sandbox) {
     } catch (e) {
       if (!(e instanceof NotFoundError)) throw e;
     }
+  }
+  if (files.some((f) => !f.deleted && f.path.startsWith("migrations/"))) {
+    // A broken migration shouldn't stop the preview from starting; the agent's next build reports it.
+    await sandbox.commands
+      .run(SANDBOX.migrateCommand, { cwd: SANDBOX.appDir, timeoutMs: SANDBOX.buildTimeoutMs })
+      .catch((e) => console.error("[sandbox] restoring migrations failed", e instanceof Error ? e.message : e));
   }
 }
 
@@ -92,6 +108,9 @@ export async function ensureSandbox(projectId: string): Promise<SandboxHandle> {
       apiKey: env().E2B_API_KEY,
       timeoutMs: SANDBOX.timeoutMs,
       metadata: { projectId },
+      // The preview URL is unguessable and the sandbox holds no secrets (no Paystack or builder keys),
+      // so the owner's browser loads it directly; this keeps Vite's live reload working.
+      network: { allowPublicTraffic: true },
       requestTimeoutMs: SANDBOX.startTimeoutMs,
     });
     await restoreProjectFiles(projectId, sandbox);

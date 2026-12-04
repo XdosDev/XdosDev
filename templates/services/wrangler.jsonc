@@ -11,8 +11,7 @@
     "run_worker_first": ["/api/*"]
   },
   "observability": { "enabled": true },
-  // Product photos. At publish time the builder binds an R2 bucket created for that project only
-  // and copies the owner's uploaded photos into it; in the preview they live in local R2.
+  // Owner photos. In the preview they live in local R2; publish copies them to the site's own bucket.
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "xdosdev-template-photos" }],
   "d1_databases": [
     {

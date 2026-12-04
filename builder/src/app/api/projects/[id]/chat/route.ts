@@ -41,6 +41,7 @@ export const GET = handler(async (req: Request, ctx: Ctx) => {
     credits,
     creditsPerPrompt: CREDITS.perPrompt,
     aiReady: aiConfigured(),
-    templateSupported: project.template === "SHOP",
+    // Both project types have a template today; kept so a future type can be switched off.
+    templateSupported: project.template === "SHOP" || project.template === "SERVICES",
   }, { meta: { hasMore, oldestSeq: page[0]?.seq ?? null } });
 });

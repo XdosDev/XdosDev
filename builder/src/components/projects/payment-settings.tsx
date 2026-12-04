@@ -22,7 +22,26 @@ type Field = "publicKey" | "secretKey";
 /** Payments tab: the owner connects their own Paystack account so customers pay them directly. */
 export function PaymentSettings() {
   const { project } = useProject();
-  const url = `/api/projects/${project.id}/payments`;
+  if (project.template !== "SHOP") {
+    return (
+      <Card className="max-w-3xl">
+        <EmptyState
+          title="Online payment is for shops"
+          description="Services sites take bookings and enquiries; customers pay you directly. Online payment is available for online shop projects."
+          action={
+            <Button asChild variant="outline">
+              <a href={`/projects/${project.id}`}>Back to your site</a>
+            </Button>
+          }
+        />
+      </Card>
+    );
+  }
+  return <ShopPaymentSettings projectId={project.id} />;
+}
+
+function ShopPaymentSettings({ projectId }: { projectId: string }) {
+  const url = `/api/projects/${projectId}/payments`;
   const { data, loading, error, reload } = useApiQuery<PaymentSettingsDTO>(url);
   const [override, setOverride] = useState<PaymentSettingsDTO | null>(null);
   const state = override ?? data;

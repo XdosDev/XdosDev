@@ -1,4 +1,5 @@
 import { siteConfig } from "@shared/site-config";
+import { whatsappLink } from "@/lib/utils";
 import { Link } from "@/lib/router";
 
 export function SiteHeader() {
@@ -9,9 +10,19 @@ export function SiteHeader() {
           {siteConfig.logoUrl && <img src={siteConfig.logoUrl} alt="" className="h-9 w-9 rounded-lg object-cover" />}
           <span className="truncate text-lg font-semibold">{siteConfig.businessName}</span>
         </Link>
-        <nav aria-label="Main" className="shrink-0">
-          <Link href="/book" className="inline-flex h-10 items-center rounded-lg bg-brand px-3 text-sm font-medium text-brand-foreground">
-            {siteConfig.enquiryLabel}
+        <nav aria-label="Main" className="flex shrink-0 items-center gap-2">
+          {siteConfig.whatsappNumber && (
+            <a
+              href={whatsappLink(siteConfig.whatsappNumber, `Hello ${siteConfig.businessName}, I'd like to make an enquiry.`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden h-10 items-center rounded-lg border px-3 text-sm font-medium sm:inline-flex"
+            >
+              Chat on WhatsApp
+            </a>
+          )}
+          <Link href="/book" className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground">
+            {siteConfig.enquiry.buttonLabel}
           </Link>
         </nav>
       </div>

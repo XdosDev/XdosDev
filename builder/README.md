@@ -27,7 +27,7 @@ Sign in at `/sign-in` with any Nigerian mobile number. With `SMS_PROVIDER=consol
 | `npm run dev` | Dev server |
 | `npm run build` / `npm start` | Production build / server |
 | `npm test` | Unit tests (Vitest). Set `TEST_DATABASE_URL` to a throwaway database to also run the agent-loop tests |
-| `npm run e2b:build-template` | Builds the E2B sandbox templates from `../templates/shop` and `../templates/services` (`-- shop` or `-- services` for one; needs `E2B_API_KEY`; uses E2B build minutes) |
+| `npm run e2b:build-template` | Builds the E2B sandbox template from `../templates/shop`; add `-- services` for `../templates/services` (needs `E2B_API_KEY`; uses E2B build minutes) |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
 | `npm run db:migrate` | Create + apply a migration in development |
 | `npm run db:deploy` | Apply migrations in production |
@@ -73,8 +73,24 @@ TEST_DATABASE_URL=postgresql://…/xdos_builder_test npm test
 - The shop template's cart, checkout, webhook and order page are described in `../templates/shop/README.md`.
   Generated sites read the key from the Worker secret `PAYSTACK_SECRET_KEY`, which the publish step
   (not built yet) will set; the preview sandbox never receives it.
-- After changing `../templates/shop`, rebuild the E2B template (`npm run e2b:build-template`) so new
-  previews start from it.
+- After changing `../templates/shop` or `../templates/services`, rebuild that E2B template
+  (`npm run e2b:build-template` or `npm run e2b:build-template -- services`) so new previews start from it.
+
+## Services sites (Day 3)
+
+- SERVICES projects (clinics, churches, schools) start from `../templates/services` (E2B template
+  `E2B_TEMPLATE_SERVICES`, default `xdosdev-services`): services list, booking / enquiry form saved in
+  the site's D1 with consent, spam limit and no public read API, WhatsApp click-to-chat, and an NDPA
+  privacy notice worded for the business type. See `../templates/services/README.md`.
+- The Payments tab is for shops only; the payments API refuses SERVICES projects.
+
+## Live preview
+
+- Preview sandboxes are created with `network.allowPublicTraffic: true`: the owner's browser loads the
+  unguessable `https://5173-<sandbox>.e2b.app` URL directly, so Vite live reload works. Sandboxes hold no
+  secrets (no builder keys, no Paystack keys). Older private sandboxes are replaced on next use.
+- `run_build` runs `npm run db:migrate:local && npm run build`, so data and tables the agent adds in
+  `migrations/` show up in the running preview. A restarted sandbox re-applies the project's migrations.
 
 ## Templates and photos (Day 3)
 
