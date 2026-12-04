@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { ApiError } from "@/lib/api";
 import { SANDBOX } from "@/config/ai";
 import { E2BWorkspace } from "./e2b-workspace";
+import { restorePhotos } from "./photos-sync";
 
 export type SandboxHandle = { sandbox: Sandbox; workspace: E2BWorkspace; previewUrl: string };
 
@@ -13,8 +14,7 @@ export function sandboxConfigured(): boolean {
 }
 
 function templateFor(template: "SHOP" | "SERVICES"): string {
-  if (template === "SHOP") return env().E2B_TEMPLATE_SHOP;
-  throw new ApiError("SERVICE_UNAVAILABLE", "The services template isn't available yet. Building is available for online shops today.");
+  return template === "SHOP" ? env().E2B_TEMPLATE_SHOP : env().E2B_TEMPLATE_SERVICES;
 }
 
 const previewUrl = (host: string) => `https://${host}`;
@@ -95,6 +95,7 @@ export async function ensureSandbox(projectId: string): Promise<SandboxHandle> {
       requestTimeoutMs: SANDBOX.startTimeoutMs,
     });
     await restoreProjectFiles(projectId, sandbox);
+    await restorePhotos(projectId, sandbox);
     await startDevServer(sandbox);
     const host = sandbox.getHost(SANDBOX.previewPort);
     await prisma.project.update({
@@ -115,6 +116,17 @@ export async function ensureSandbox(projectId: string): Promise<SandboxHandle> {
     if (e instanceof ApiError) throw e;
     throw new ApiError("SERVICE_UNAVAILABLE", "The preview could not start. Please try again in a minute.");
   }
+}
+
+/**
+ * The project's sandbox if one is already running, without starting a new one.
+ * Used to copy a just-uploaded photo into the live preview; a new sandbox restores all photos anyway.
+ */
+export async function runningSandbox(projectId: string): Promise<Sandbox | null> {
+  if (!sandboxConfigured()) return null;
+  const p = await prisma.project.findUnique({ where: { id: projectId }, select: { sandboxId: true, sandboxStatus: true } });
+  if (!p?.sandboxId || p.sandboxStatus !== "RUNNING") return null;
+  return connectExisting(p.sandboxId);
 }
 
 /** Current preview state without starting anything. Marks a dead sandbox as stopped. */

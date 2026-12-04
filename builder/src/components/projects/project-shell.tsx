@@ -23,7 +23,7 @@ export function useProject(): ProjectCtx {
   return v;
 }
 
-/** Loads the project once for all its tabs (Build, History, Payments, Settings) and shows the shared header. */
+/** Loads the project once for all its tabs (Build, History, Photos, Payments, Settings) and shows the shared header. */
 export function ProjectShell({ children }: { children: React.ReactNode }) {
   const { id } = useParams<{ id: string }>();
   const { data, loading, error, reload } = useApiQuery<ProjectDTO>(`/api/projects/${encodeURIComponent(id)}`);
@@ -72,6 +72,7 @@ function LoadedShell({ initial, children }: { initial: ProjectDTO; children: Rea
   const tabs = [
     { href: base, label: "Build" },
     { href: `${base}/history`, label: "History" },
+    { href: `${base}/photos`, label: "Photos" },
     { href: `${base}/payments`, label: "Payments" },
     { href: `${base}/settings`, label: "Settings" },
   ];

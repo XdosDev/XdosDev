@@ -28,6 +28,8 @@ function activityLabel(name: string, input: Record<string, unknown>, ok: boolean
       };
     case "get_preview_log":
       return { label: "Checked the preview for errors", detail: null };
+    case "list_photos":
+      return { label: "Looked at your photos", detail: null };
     default:
       return { label: "Worked on your site", detail: null };
   }

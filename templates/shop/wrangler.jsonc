@@ -1,6 +1,6 @@
 {
   // Xdosdev shop template. At publish time the builder sets "name" to the project's
-  // address and binds a D1 database created for that project only.
+  // address and binds a D1 database and an R2 bucket created for that project only.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "xdosdev-template-shop",
   "main": "./worker/index.ts",
@@ -11,6 +11,9 @@
     "run_worker_first": ["/api/*"]
   },
   "observability": { "enabled": true },
+  // Product photos. At publish time the builder binds an R2 bucket created for that project only
+  // and copies the owner's uploaded photos into it; in the preview they live in local R2.
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "xdosdev-template-photos" }],
   "d1_databases": [
     {
       "binding": "DB",

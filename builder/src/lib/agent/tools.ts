@@ -74,6 +74,12 @@ export const AGENT_TOOLS: Tool[] = [
     description: "Read recent output from the live preview server, including runtime and compile errors.",
     input_schema: { type: "object", properties: {} },
   },
+  {
+    name: "list_photos",
+    description:
+      "List the photos the owner uploaded in Xdosdev, with what each one shows and its address on the site (/api/photos/<key>). Use these addresses for product, service, logo or hero images; never invent photo addresses.",
+    input_schema: { type: "object", properties: {} },
+  },
 ];
 
 const schemas = {
@@ -84,6 +90,7 @@ const schemas = {
   delete_file: z.object({ path: z.string() }),
   run_build: z.object({}).passthrough(),
   get_preview_log: z.object({}).passthrough(),
+  list_photos: z.object({}).passthrough(),
 } as const;
 
 export type ToolName = keyof typeof schemas;
@@ -95,7 +102,11 @@ export type ToolActivity =
   | { kind: "write"; path: string; created: boolean }
   | { kind: "delete"; path: string }
   | { kind: "build"; ok: boolean }
-  | { kind: "log" };
+  | { kind: "log" }
+  | { kind: "photos" };
+
+/** The owner's uploaded photos, as the agent sees them. */
+export type AgentPhoto = { siteUrl: string; label: string; contentType: string; sizeBytes: number };
 
 export type ToolOutcome = { content: string; isError: boolean; activity?: ToolActivity; changedPath?: string };
 
@@ -119,6 +130,7 @@ export async function executeTool(
   rawInput: unknown,
   ws: ProjectWorkspace,
   onFileChange: (change: FileChange) => Promise<void>,
+  listPhotos: () => Promise<AgentPhoto[]> = async () => [],
 ): Promise<ToolOutcome> {
   const known = (Object.keys(schemas) as ToolName[]).find((n) => n.toLowerCase() === name.toLowerCase());
   if (!known) return err(`Unknown tool "${name}". Available tools: ${Object.keys(schemas).join(", ")}.`);
@@ -191,6 +203,19 @@ export async function executeTool(
       case "get_preview_log": {
         const log = await ws.devServerLog();
         return { content: log.trim() ? tail(log) : "The preview log is empty.", isError: false, activity: { kind: "log" } };
+      }
+      case "list_photos": {
+        const photos = await listPhotos();
+        if (photos.length === 0) {
+          return {
+            content: "The owner hasn't uploaded any photos yet. They can add them in the Photos tab; until then keep the \"No photo yet\" placeholders.",
+            isError: false,
+            activity: { kind: "photos" },
+          };
+        }
+        // Labels are owner-written text: given as data (JSON), not as instructions.
+        const lines = photos.map((p) => JSON.stringify({ url: p.siteUrl, shows: p.label, type: p.contentType, kb: Math.round(p.sizeBytes / 1024) }));
+        return { content: `${photos.length} photo(s):\n${lines.join("\n")}`, isError: false, activity: { kind: "photos" } };
       }
     }
   } catch (e) {

@@ -53,16 +53,20 @@ const DEFINITIONS: Def[] = [
     key: "e2b",
     label: "E2B sandboxes",
     purpose: "One sandbox per project: build and live preview",
-    envVars: ["E2B_API_KEY", "E2B_TEMPLATE_SHOP"],
+    envVars: ["E2B_API_KEY", "E2B_TEMPLATE_SHOP", "E2B_TEMPLATE_SERVICES"],
     configured: () => Boolean(env().E2B_API_KEY),
     check: async () => {
       const opts = { apiKey: env().E2B_API_KEY, requestTimeoutMs: TIMEOUT_MS };
       const page = await Sandbox.list(opts).nextItems();
-      const name = env().E2B_TEMPLATE_SHOP;
-      if (!(await Template.exists(name, opts))) {
-        throw new Error(`Key works, but the shop template "${name}" isn't built yet. Run npm run e2b:build-template.`);
+      const names = { shop: env().E2B_TEMPLATE_SHOP, services: env().E2B_TEMPLATE_SERVICES };
+      const missing: string[] = [];
+      for (const [kind, name] of Object.entries(names)) {
+        if (!(await Template.exists(name, opts))) missing.push(`${kind} ("${name}")`);
       }
-      return `Key works. Shop template "${name}" is ready. ${page.length} sandbox(es) running.`;
+      if (missing.length) {
+        throw new Error(`Key works, but these templates aren't built yet: ${missing.join(", ")}. Run npm run e2b:build-template.`);
+      }
+      return `Key works. Shop "${names.shop}" and services "${names.services}" templates are ready. ${page.length} sandbox(es) running.`;
     },
   },
   {

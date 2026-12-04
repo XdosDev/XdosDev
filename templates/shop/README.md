@@ -7,6 +7,8 @@ project's E2B sandbox and the AI agent edits it — it never writes a site from 
 - API: Hono on Cloudflare Workers (`worker/index.ts`), under `/api/*`
 - Database: Cloudflare D1 (`migrations/`), one database per published project
 - Business details: `shared/site.config.json` (validated by `shared/site-config.ts`)
+- Photos: Cloudflare R2 (binding `PHOTOS`), served at `/api/photos/<key>`. Owners upload them in the
+  builder's Photos tab; use the address as a product's `image_url`.
 
 Prices are integers in kobo. Checkout totals are always computed on the server.
 
@@ -43,5 +45,8 @@ Built: site config (+ `contactEmail`, `deliveryFeeKobo`), catalogue, cart (saved
 priced by the server), checkout with Paystack and server-side verification (webhook + verify on
 return), order page, WhatsApp order button built from the priced cart, NDPA privacy notice page.
 
-Not yet: product photos in R2 and the owner's product/order management (no admin screen for the
-shop yet), rate limiting on checkout.
+Product photos: served from R2 at `/api/photos/<key>` (uploaded in the builder, copied into the
+preview's local R2; publish will copy them to the site's own bucket).
+
+Not yet: the owner's product/order management screen (the AI edits products through migrations for
+now), rate limiting on checkout.

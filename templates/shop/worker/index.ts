@@ -6,6 +6,7 @@ import type { CheckoutResult, Product } from "@shared/api-types";
 import { siteConfig } from "@shared/site-config";
 import { cartSchema, checkoutSchema, orderReferenceSchema } from "@shared/checkout";
 import { applyTransaction, createOrder, getOrderSummary, newOrderReference, quoteCart } from "./lib/orders";
+import { servePhoto } from "./lib/photos";
 import { initializeTransaction, isValidWebhookSignature, PaystackError, verifyTransaction, type PaystackTransaction } from "./lib/paystack";
 
 /**
@@ -87,6 +88,9 @@ app.get("/products/:slug", async (c) => {
   if (!row) return c.json(fail("NOT_FOUND", "Product not found."), 404);
   return c.json({ success: true, data: toProduct(row) });
 });
+
+/** GET /api/photos/:key — a product photo from this shop's R2 bucket. */
+app.get("/photos/:key", (c) => servePhoto(c.env.PHOTOS, c.req.param("key"), c.req.raw.headers));
 
 /** POST /api/cart/quote — prices a cart from the catalogue (current prices, stock, delivery, total). */
 app.post("/cart/quote", async (c) => {

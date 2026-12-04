@@ -27,7 +27,7 @@ Sign in at `/sign-in` with any Nigerian mobile number. With `SMS_PROVIDER=consol
 | `npm run dev` | Dev server |
 | `npm run build` / `npm start` | Production build / server |
 | `npm test` | Unit tests (Vitest). Set `TEST_DATABASE_URL` to a throwaway database to also run the agent-loop tests |
-| `npm run e2b:build-template` | Builds the E2B sandbox template from `../templates/shop` (needs `E2B_API_KEY`; uses E2B build minutes) |
+| `npm run e2b:build-template` | Builds the E2B sandbox templates from `../templates/shop` and `../templates/services` (`-- shop` or `-- services` for one; needs `E2B_API_KEY`; uses E2B build minutes) |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
 | `npm run db:migrate` | Create + apply a migration in development |
 | `npm run db:deploy` | Apply migrations in production |
@@ -75,6 +75,19 @@ TEST_DATABASE_URL=postgresql://…/xdos_builder_test npm test
   (not built yet) will set; the preview sandbox never receives it.
 - After changing `../templates/shop`, rebuild the E2B template (`npm run e2b:build-template`) so new
   previews start from it.
+
+## Templates and photos (Day 3)
+
+- Both templates work: **Online shop** (`../templates/shop`) and **Services business**
+  (`../templates/services`: services list, opening hours, booking/enquiry form, privacy notice).
+  Sandboxes start from `E2B_TEMPLATE_SHOP` / `E2B_TEMPLATE_SERVICES`.
+- **Photos tab** (`/projects/:id/photos`): owners upload JPEG/PNG/WebP photos (2 MB, 60 per project,
+  type checked from the file's bytes) with a description. Stored in `ProjectPhoto` (Postgres).
+  `GET/POST /api/projects/:id/photos`, `PATCH/DELETE …/photos/:photoId`, `GET …/photos/:photoId/file`,
+  `GET …/photos/export` (CSV). Uploads and deletions are audited.
+- Photos are copied into the running preview's local R2 (`wrangler r2 bulk put --local`) and restored
+  into every new sandbox; generated sites serve them at `/api/photos/<key>`. The agent finds them with
+  its `list_photos` tool. Publish (not built yet) will copy them to the site's own R2 bucket.
 
 ## Roles
 

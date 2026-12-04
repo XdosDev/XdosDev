@@ -94,3 +94,15 @@ export type PaymentSettingsDTO = {
   canEdit: boolean;
   settings: { mode: "TEST" | "LIVE"; publicKey: string; secretKeyLast4: string; updatedAt: string; updatedBy: { phone: string } | null } | null;
 };
+
+export type PhotoDTO = {
+  id: string;
+  key: string;
+  contentType: string;
+  sizeBytes: number;
+  label: string;
+  /** Address on the generated site, e.g. /api/photos/<key>. */
+  siteUrl: string;
+  createdAt: string;
+  updatedAt: string;
+};

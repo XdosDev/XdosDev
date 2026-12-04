@@ -6,6 +6,7 @@ import { env } from "@/lib/env";
 import { AGENT_LIMITS } from "@/config/ai";
 import { callCostMicros, creditBalance, spentTodayMicros } from "@/lib/services/credits";
 import { AGENT_TOOLS, executeTool, type FileChange } from "./tools";
+import { photosForAgent } from "@/lib/services/photos";
 import { SYSTEM_PROMPT } from "./system-prompt";
 import type { ProjectWorkspace } from "./workspace";
 
@@ -292,7 +293,13 @@ export async function runAgent(runId: string, deps: AgentDeps): Promise<void> {
     const results: BetaToolResultBlockParam[] = [];
     try {
       for (const tu of toolUses) {
-        const outcome = await executeTool(tu.name, tu.input, workspace, (c) => persistFileChange(projectId, runId, c));
+        const outcome = await executeTool(
+          tu.name,
+          tu.input,
+          workspace,
+          (c) => persistFileChange(projectId, runId, c),
+          () => photosForAgent(projectId),
+        );
         results.push({ type: "tool_result", tool_use_id: tu.id, content: outcome.content, ...(outcome.isError ? { is_error: true } : {}) });
       }
     } catch (e) {

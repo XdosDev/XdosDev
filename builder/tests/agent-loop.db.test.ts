@@ -191,4 +191,13 @@ describe.skipIf(!TEST_DB)("agent loop (database)", () => {
     expect(sent[2]!.role).toBe("user");
     expect(sent[2]!.content[0]).toMatchObject({ type: "tool_result", tool_use_id: dangling.id });
   });
+
+  it("accepts prompts for services projects too", async () => {
+    const svc = (await prisma.project.create({
+      data: { ownerId: user.id, name: "Grace Clinic", slug: `t-${randomUUID().slice(0, 12)}`, template: "SERVICES" },
+      select: { id: true, name: true, slug: true, template: true, description: true },
+    })) as unknown as typeof project;
+    const run = await createRun(user, svc, "Add our opening hours", req());
+    expect(run.status).toBe("RUNNING");
+  });
 });
