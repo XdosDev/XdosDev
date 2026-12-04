@@ -110,3 +110,29 @@ TEST_DATABASE_URL=postgresql://…/xdos_builder_test npm test
 - **OWNER** — business owner; sees and changes only their own projects.
 - **ADMIN** — Xdosdev staff (phones listed in `ADMIN_PHONES`); can view all projects,
   integrations status and the audit log.
+
+## Publishing (Day 4)
+
+- **Publish tab** (`/projects/:id/publish`, owner or admin): publish, publish changes, take offline;
+  progress shown step by step; publish history (paginated, CSV export).
+- `POST /api/projects/:id/publish` queues a publish (one at a time per project, 20 a day, not while
+  the AI is working) and runs it after the response (`runPublish` in `src/lib/services/publish.ts`):
+  1. builds the site in the project's E2B sandbox (same build as the agent's `run_build`) and reads
+     back `dist/client` (static assets), the Worker bundle and `migrations/*.sql`;
+  2. creates the project's **own** D1 database and applies new migrations (tracked in `d1_migrations`,
+     the same table wrangler uses);
+  3. creates the project's **own** R2 bucket and copies photos not yet published;
+  4. uploads the assets and Worker through the Cloudflare REST API (`src/lib/cloudflare/client.ts`)
+     with bindings set by the builder: `DB`, `PHOTOS`, and for shops with saved test keys the
+     `PAYSTACK_SECRET_KEY` Worker secret (decrypted only here, sent only to Cloudflare);
+  5. turns on `https://<name>.<account>.workers.dev` and checks `/api/health`.
+- Worker, D1 and R2 share one name per project: `xdos-<slug>-<first 8 of project id>`.
+  Nothing is shared between tenants, and the Cloudflare token never enters the sandbox.
+- Settings the Worker runs with (`compatibility_date`, flags, assets routing) are in
+  `src/config/publish.ts`, not taken from the build output; a test keeps them equal to the templates'
+  `wrangler.jsonc`.
+- `DELETE /api/projects/:id/publish` takes the site offline (deletes the Worker) and keeps its
+  database (orders) and photos for the next publish.
+- Needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (account token with Workers Scripts Edit,
+  D1 Edit, Workers R2 Storage Edit, Account Settings Read). Without them the Publish tab says
+  publishing isn't set up.

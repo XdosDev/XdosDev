@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { prisma } from "@/lib/db";
 import { assertSameOrigin, handler, ok, parseJson, uuidParam } from "@/lib/api";
 import { requireUser } from "@/lib/authz";
+import { removePublishedPhoto } from "@/lib/services/publish";
 import { audit } from "@/lib/audit";
 import { getAccessibleProject } from "@/lib/services/projects";
 import { getProjectPhoto, photoSelect, removePhotoFromPreview, withSiteUrl } from "@/lib/services/photos";
@@ -39,14 +40,15 @@ export const DELETE = handler(async (req: Request, ctx: Ctx) => {
   assertSameOrigin(req);
   const user = await requireUser(["OWNER", "ADMIN"]);
   const { project, photo } = await load(ctx, user);
-  await prisma.$transaction(async (tx) => {
-    await tx.projectPhoto.delete({ where: { id: photo.id } });
+  const wasPublished = await prisma.$transaction(async (tx) => {
+    const deleted = await tx.projectPhoto.delete({ where: { id: photo.id }, select: { publishedAt: true } });
     await audit(
       { actorId: user.id, action: "photo.delete", entityType: "ProjectPhoto", entityId: photo.id, metadata: { projectId: project.id, key: photo.key, label: photo.label } },
       req,
       tx,
     );
+    return deleted.publishedAt !== null;
   });
-  after(() => removePhotoFromPreview(project.id, photo.key));
+  after(() => Promise.all([removePhotoFromPreview(project.id, photo.key), removePublishedPhoto(project.id, photo.key, wasPublished)]));
   return ok({ id: photo.id, deleted: true });
 });

@@ -72,6 +72,7 @@ model User {
   creditEntries CreditEntry[]
   paymentSettingsUpdated ProjectPaymentSettings[]
   photosUploaded         ProjectPhoto[]
+  deploymentsStarted     ProjectDeployment[]
 
   @@index([role])
   @@index([createdAt])
@@ -135,6 +136,8 @@ model Project {
   aiCalls  AiCall[]
   paymentSettings ProjectPaymentSettings?
   photos          ProjectPhoto[]
+  hosting         ProjectHosting?
+  deployments     ProjectDeployment[]
 
   @@index([ownerId, createdAt])
   @@index([ownerId, name])
@@ -295,6 +298,8 @@ model ProjectPhoto {
   /// What the photo shows. Used as alt text and by the AI to pick the right photo.
   label        String
   data         Bytes
+  /// When the photo was copied to the published site's R2 bucket (null = not yet).
+  publishedAt  DateTime?
   uploadedById String?  @db.Uuid
   uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
@@ -302,4 +307,51 @@ model ProjectPhoto {
 
   @@index([projectId, createdAt])
   @@index([uploadedById])
+}
+
+enum DeploymentStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+/// The Cloudflare resources that host a project's published site. Created on first publish;
+/// each project gets its own Worker, D1 database and R2 bucket (never shared between tenants).
+model ProjectHosting {
+  id              String    @id @default(uuid()) @db.Uuid
+  projectId       String    @unique @db.Uuid
+  project         Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// Worker script, D1 database and R2 bucket all use this name ("xdos-<slug>-<id>").
+  resourceName    String    @unique
+  d1DatabaseId    String?
+  r2BucketCreated Boolean   @default(false)
+  /// https://<resourceName>.<account subdomain>.workers.dev while published; null when taken offline.
+  url             String?
+  lastPublishedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+/// One publish of a project's site. Only one may be QUEUED or RUNNING per project (partial unique index).
+model ProjectDeployment {
+  id          String           @id @default(uuid()) @db.Uuid
+  projectId   String           @db.Uuid
+  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status      DeploymentStatus @default(QUEUED)
+  /// The step in progress, in plain words for the owner ("Building your site").
+  step        String?
+  url         String?
+  /// Owner-facing reason when FAILED, or a note when SUCCEEDED (never secrets or raw API bodies).
+  message     String?
+  paymentsOn  Boolean          @default(false)
+  startedById String?          @db.Uuid
+  startedBy   User?            @relation(fields: [startedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime         @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  @@index([projectId, createdAt])
+  @@index([status, createdAt])
+  @@index([startedById])
 }

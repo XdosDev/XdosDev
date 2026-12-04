@@ -77,10 +77,13 @@ const DEFINITIONS: Def[] = [
     configured: () => Boolean(env().CLOUDFLARE_ACCOUNT_ID && env().CLOUDFLARE_API_TOKEN),
     check: async (signal) => {
       const headers = { authorization: `Bearer ${env().CLOUDFLARE_API_TOKEN}` };
-      const verify = await fetch("https://api.cloudflare.com/client/v4/user/tokens/verify", { headers, signal });
+      const account = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env().CLOUDFLARE_ACCOUNT_ID!)}`;
+      // Account-owned tokens verify under the account; user tokens under /user.
+      let verify = await fetch(`${account}/tokens/verify`, { headers, signal });
+      if (!verify.ok) verify = await fetch("https://api.cloudflare.com/client/v4/user/tokens/verify", { headers, signal });
       const vb = (await verify.json()) as { success: boolean; result?: { status?: string } };
       if (!verify.ok || !vb.success) throw new Error(`Token rejected (HTTP ${verify.status}).`);
-      const acct = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env().CLOUDFLARE_ACCOUNT_ID!)}`, { headers, signal });
+      const acct = await fetch(account, { headers, signal });
       if (!acct.ok) throw new Error(`Token is ${vb.result?.status ?? "valid"} but can't read the account (HTTP ${acct.status}).`);
       return `Token is ${vb.result?.status ?? "active"} and can read the account.`;
     },

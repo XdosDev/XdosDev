@@ -106,3 +106,30 @@ export type PhotoDTO = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type DeploymentStatus = "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED";
+
+export type DeploymentDTO = {
+  id: string;
+  status: DeploymentStatus;
+  /** The step in progress, in plain words. */
+  step: string | null;
+  url: string | null;
+  /** Why it failed, or a note when it succeeded. */
+  message: string | null;
+  paymentsOn: boolean;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  startedBy: { phone: string } | null;
+};
+
+export type PublishStateDTO = {
+  configured: boolean;
+  live: boolean;
+  url: string | null;
+  lastPublishedAt: string | null;
+  latest: DeploymentDTO | null;
+  paymentsWillBeOn: boolean;
+  paystackWebhookUrl: string | null;
+};
