@@ -115,7 +115,7 @@ export async function startPublish(user: SessionUser, project: { id: string; slu
 export type PublishDeps = {
   cloudflare: () => Pick<
     CloudflareClient,
-    "createD1" | "findD1" | "d1Query" | "createR2Bucket" | "putR2Object" | "uploadAssets" | "putWorker" | "workersSubdomain" | "enableWorkersDev"
+    "createD1" | "findD1" | "d1Query" | "createR2Bucket" | "putR2Object" | "uploadAssets" | "putWorker" | "deleteWorkerSecret" | "workersSubdomain" | "enableWorkersDev"
   >;
   buildSource: (projectId: string) => Promise<BuildSource>;
   fetchHealth: (url: string) => Promise<number>;
@@ -218,6 +218,8 @@ export async function runPublish(deploymentId: string, deps: PublishDeps = defau
       compatibilityDate: WORKER_SETTINGS.compatibilityDate,
       compatibilityFlags: WORKER_SETTINGS.compatibilityFlags,
     });
+    // Cloudflare keeps a secret across uploads, so keys removed in Xdosdev must be removed from the site too.
+    if (!paymentsOn) await cf.deleteWorkerSecret(name, "PAYSTACK_SECRET_KEY");
     await cf.enableWorkersDev(name);
     const url = `https://${name}.${await cf.workersSubdomain()}.workers.dev`;
 

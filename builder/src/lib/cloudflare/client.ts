@@ -187,6 +187,17 @@ export class CloudflareClient {
     await this.call("POST", this.acct(`/workers/scripts/${encodeURIComponent(scriptName)}/subdomain`), { json: { enabled: true, previews_enabled: false } });
   }
 
+  /** Removes a Worker secret. Cloudflare keeps secrets across uploads, so leaving one out of the bindings isn't enough. */
+  async deleteWorkerSecret(scriptName: string, secretName: string): Promise<void> {
+    try {
+      await this.call("DELETE", this.acct(`/workers/scripts/${encodeURIComponent(scriptName)}/secrets/${encodeURIComponent(secretName)}`));
+    } catch (e) {
+      // Not set (10056 / 404): nothing to remove.
+      if (e instanceof CloudflareError && (e.status === 404 || e.has(10056))) return;
+      throw e;
+    }
+  }
+
   async deleteWorker(scriptName: string): Promise<void> {
     try {
       await this.call("DELETE", this.acct(`/workers/scripts/${encodeURIComponent(scriptName)}?force=true`));

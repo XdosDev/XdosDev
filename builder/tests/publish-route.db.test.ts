@@ -57,6 +57,7 @@ function fakeCloudflare() {
     putR2Object: rec("putR2Object"),
     uploadAssets: rec("uploadAssets", "assets-jwt"),
     putWorker: rec("putWorker"),
+    deleteWorkerSecret: rec("deleteWorkerSecret"),
     workersSubdomain: rec("workersSubdomain", "xdos-test"),
     enableWorkersDev: rec("enableWorkersDev"),
   };
@@ -179,6 +180,7 @@ describe.skipIf(!TEST_DB)("publishing (database)", () => {
     const audits = await prisma.auditLog.findMany({ where: { entityId: project.id } });
     expect(JSON.stringify(audits)).not.toContain("sk_test_owner_key_123");
     expect(JSON.stringify(d)).not.toContain("sk_test_owner_key_123");
+    expect(calls.map((c) => c.op)).not.toContain("deleteWorkerSecret");
 
     // A second publish reuses the resources and doesn't copy the photo again.
     const second = (await (await post()).json()).data;
@@ -195,6 +197,8 @@ describe.skipIf(!TEST_DB)("publishing (database)", () => {
     await svc.runPublish(data.id, deps(cf));
     const worker = calls.find((c) => c.op === "putWorker")!.args[0] as { bindings: { type: string }[] };
     expect(worker.bindings.map((b) => b.type)).toEqual(["d1", "r2_bucket"]);
+    // A secret left from an earlier publish (or set by hand) is removed.
+    expect(calls.find((c) => c.op === "deleteWorkerSecret")!.args.slice(1)).toEqual(["PAYSTACK_SECRET_KEY"]);
   });
 
   it("fails with a plain reason when the build fails, and touches no hosting", async () => {

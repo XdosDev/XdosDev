@@ -193,6 +193,14 @@ describe("Cloudflare client", () => {
     expect(err.message).not.toContain("acct-secretish");
   });
 
+  it("deletes a worker secret, treating a missing one as fine", async () => {
+    const ok = fakeFetch(() => ({ result: {} }));
+    await new CloudflareClient("acct", "t", ok.impl).deleteWorkerSecret("xdos-a-1", "PAYSTACK_SECRET_KEY");
+    expect(ok.calls[0]).toMatchObject({ method: "DELETE", url: "https://api.cloudflare.com/client/v4/accounts/acct/workers/scripts/xdos-a-1/secrets/PAYSTACK_SECRET_KEY" });
+    const missing = new CloudflareClient("a", "t", fakeFetch(() => ({ status: 404, errors: [{ code: 10056, message: "not found" }] })).impl);
+    await expect(missing.deleteWorkerSecret("xdos-a-1", "PAYSTACK_SECRET_KEY")).resolves.toBeUndefined();
+  });
+
   it("treats an existing bucket or a missing worker as fine", async () => {
     const exists = new CloudflareClient("a", "t", fakeFetch(() => ({ status: 409, errors: [{ code: 10004, message: "exists" }] })).impl);
     await expect(exists.createR2Bucket("xdos-a")).resolves.toBeUndefined();
