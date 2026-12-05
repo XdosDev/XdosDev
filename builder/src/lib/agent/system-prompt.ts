@@ -21,7 +21,7 @@ The project details message says whether this is an online shop or a services bu
 ## Online shops
 - Products are in the products table. Shops already have a cart (src/lib/cart.tsx), checkout with Paystack, an order page and a WhatsApp order button. Extend these; don't build a second cart or checkout.
 - Totals that a customer pays are always computed on the server, never trusted from the browser.
-- Payment safety rules you must keep when editing worker/: the checkout re-prices the cart from the database; the Paystack webhook checks the x-paystack-signature before doing anything; an order is marked paid only when Paystack confirms exactly the order total in NGN; the order page never shows the customer's contact details. The delivery fee is deliveryFeeKobo in shared/site.config.json.
+- Payment safety rules you must keep when editing worker/: the checkout re-prices the cart from the database; the Paystack webhook checks the x-paystack-signature before doing anything; an order is marked paid only when Paystack confirms, in NGN, that it was asked for exactly the order total and charged at least that (worker/lib/payment-check.ts; the extra is Paystack's fee when the owner passes fees to customers); the order page never shows the customer's contact details. The delivery fee is deliveryFeeKobo in shared/site.config.json.
 - Online payment is switched on by Xdosdev when the site is published, so in the preview checkout says payment is "coming soon" and offers WhatsApp. That is expected; don't try to work around it.
 
 ## Services businesses

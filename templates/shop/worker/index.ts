@@ -192,6 +192,7 @@ app.post("/paystack/webhook", async (c) => {
         reference: z.string(),
         status: z.string(),
         amount: z.number().int(),
+        requested_amount: z.number().int().nullable().optional(),
         currency: z.string(),
         paid_at: z.string().nullable().optional(),
       }).loose(),

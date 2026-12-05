@@ -16,7 +16,9 @@ export type PaystackTransaction = {
   id: number;
   reference: string;
   status: string; // "success" | "failed" | "abandoned" | "ongoing" | "pending" | "reversed" …
-  amount: number; // kobo
+  amount: number; // kobo actually charged, including Paystack's fee when it's passed to the customer
+  /** Kobo this site asked for at checkout (Paystack includes it in verify and webhook payloads). */
+  requested_amount?: number | null;
   currency: string;
   paid_at: string | null;
 };

@@ -1,6 +1,7 @@
 import type { CartLineInput } from "@shared/checkout";
 import type { CartQuote, OrderStatus, OrderSummary } from "@shared/api-types";
 import type { PaystackTransaction } from "./paystack";
+import { paysOrderInFull } from "./payment-check";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -151,7 +152,7 @@ export async function applyTransaction(db: D1Database, tx: PaystackTransaction, 
   ];
 
   if (tx.status === "success") {
-    if (tx.amount === order.total_kobo && tx.currency === "NGN") {
+    if (paysOrderInFull(tx, order.total_kobo)) {
       statements.push(
         db
           .prepare(
@@ -167,7 +168,7 @@ export async function applyTransaction(db: D1Database, tx: PaystackTransaction, 
             `UPDATE orders SET status = 'needs_review', paystack_transaction_id = ?2, paid_kobo = ?3, status_reason = ?4, updated_at = ?5
              WHERE id = ?1 AND status IN ('pending', 'failed')`,
           )
-          .bind(order.id, String(tx.id), tx.amount, `Paid ${tx.amount} ${tx.currency}, expected ${order.total_kobo} NGN`, now),
+          .bind(order.id, String(tx.id), tx.amount, `Paystack asked for ${tx.requested_amount ?? tx.amount} and charged ${tx.amount} (${tx.currency}, kobo); the order total is ${order.total_kobo}`, now),
       );
     }
   } else if (tx.status === "failed") {
