@@ -133,3 +133,41 @@ export type PublishStateDTO = {
   paymentsWillBeOn: boolean;
   paystackWebhookUrl: string | null;
 };
+
+export type SiteListMeta = PageMetaBase & { published: boolean };
+type PageMetaBase = { page: number; pageSize: number; total: number; totalPages: number };
+
+export type OrderStatusValue = "pending" | "paid" | "failed" | "needs_review";
+export type OrderRowDTO = {
+  reference: string;
+  status: OrderStatusValue;
+  customerName: string;
+  totalKobo: number;
+  paidKobo: number | null;
+  itemCount: number;
+  createdAt: string;
+};
+export type OrderDetailDTO = OrderRowDTO & {
+  customerPhone: string;
+  customerEmail: string;
+  deliveryAddress: string;
+  note: string | null;
+  subtotalKobo: number;
+  deliveryKobo: number;
+  paidAt: string | null;
+  statusReason: string | null;
+  paystackTransactionId: string | null;
+  items: { productName: string; unitPriceKobo: number; quantity: number; lineTotalKobo: number }[];
+};
+
+export type EnquiryStatusValue = "new" | "contacted" | "closed";
+export type EnquiryRowDTO = {
+  reference: string;
+  status: EnquiryStatusValue;
+  name: string;
+  serviceName: string | null;
+  preferredDate: string | null;
+  timeOfDay: string | null;
+  createdAt: string;
+};
+export type EnquiryDetailDTO = EnquiryRowDTO & { phone: string; email: string | null; message: string | null; consentAt: string; updatedAt: string };

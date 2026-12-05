@@ -7,7 +7,8 @@ import { decryptSecret } from "@/lib/secrets";
 import type { SessionUser } from "@/lib/session";
 import { PUBLISH_LIMITS, WORKER_SETTINGS } from "@/config/publish";
 import { ALLOW_LIVE_PAYSTACK_KEYS } from "@/lib/validation/payments";
-import { CloudflareClient, CloudflareError, type WorkerBinding } from "@/lib/cloudflare/client";
+import { CloudflareError, type CloudflareClient, type WorkerBinding } from "@/lib/cloudflare/client";
+import { accountClient, cloudflareConfigured } from "@/lib/cloudflare/account";
 import { BuildError, collectBuildOutput, sandboxBuildSource, type BuildSource } from "@/lib/publish/build-output";
 import { applyRemoteMigrations } from "@/lib/publish/migrations";
 import { ensureSandbox } from "@/lib/sandbox/sandbox-service";
@@ -27,15 +28,7 @@ export const deploymentSelect = {
   startedBy: { select: { phone: true } },
 } as const satisfies Prisma.ProjectDeploymentSelect;
 
-export function publishConfigured(): boolean {
-  return Boolean(env().CLOUDFLARE_ACCOUNT_ID && env().CLOUDFLARE_API_TOKEN);
-}
-
-function cloudflare(): CloudflareClient {
-  const e = env();
-  if (!e.CLOUDFLARE_ACCOUNT_ID || !e.CLOUDFLARE_API_TOKEN) throw new ApiError("SERVICE_UNAVAILABLE", "Publishing isn't set up on Xdosdev yet. Please contact support.");
-  return new CloudflareClient(e.CLOUDFLARE_ACCOUNT_ID, e.CLOUDFLARE_API_TOKEN);
-}
+export const publishConfigured = cloudflareConfigured;
 
 /**
  * The name shared by a project's Worker, D1 database and R2 bucket: "xdos-<slug>-<first 8 of id>".
@@ -122,7 +115,7 @@ export type PublishDeps = {
 };
 
 const defaultDeps: PublishDeps = {
-  cloudflare,
+  cloudflare: accountClient,
   buildSource: async (projectId) => sandboxBuildSource((await ensureSandbox(projectId)).sandbox),
   fetchHealth: (url) =>
     fetch(url, { signal: AbortSignal.timeout(10_000), redirect: "manual" })
@@ -258,7 +251,7 @@ export async function runPublish(deploymentId: string, deps: PublishDeps = defau
 }
 
 /** Takes the site offline (deletes the Worker). Its database (orders) and photos are kept for a re-publish. */
-export async function unpublish(user: SessionUser, project: { id: string }, req: Request, cf: Pick<CloudflareClient, "deleteWorker"> = cloudflare()) {
+export async function unpublish(user: SessionUser, project: { id: string }, req: Request, cf: Pick<CloudflareClient, "deleteWorker"> = accountClient()) {
   await failStaleDeployments(project.id);
   const active = await prisma.projectDeployment.findFirst({ where: { projectId: project.id, status: { in: ["QUEUED", "RUNNING"] } }, select: { id: true } });
   if (active) throw new ApiError("CONFLICT", "Your site is being published right now. Take it offline when that has finished.");
@@ -277,7 +270,7 @@ export async function removePublishedPhoto(projectId: string, key: string, wasPu
   if (!wasPublished || !publishConfigured()) return;
   try {
     const hosting = await prisma.projectHosting.findUnique({ where: { projectId }, select: { resourceName: true, r2BucketCreated: true } });
-    if (hosting?.r2BucketCreated) await cloudflare().deleteR2Object(hosting.resourceName, key);
+    if (hosting?.r2BucketCreated) await accountClient().deleteR2Object(hosting.resourceName, key);
   } catch (e) {
     console.error("[publish] removing a published photo failed", e instanceof Error ? e.message : e);
   }
